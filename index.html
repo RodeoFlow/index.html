@@ -3081,6 +3081,16 @@ if (window.top !== window.self) { document.documentElement.style.display = 'none
           </div>
         </div>
       </div>
+
+      <!-- ── VISEC CARNE (carne libre de deforestación, UE) ── -->
+      <div class="card" style="margin-top:16px;border-left:3px solid var(--accent)">
+        <div class="card-title">🌎 VISEC · Carne libre de deforestación (UE)</div>
+        <div style="font-size:12px;color:var(--text3);margin-bottom:12px">Chequeo previo según el Protocolo VISEC Carne (Reglamento UE 2023/1115). Lo que RodeoFlow puede verificar se calcula solo; el resto lo marcás vos. <b>No reemplaza la habilitación oficial:</b> el análisis satelital y el alta los hace VISEC.</div>
+        <div id="visec-resultado" style="margin-bottom:14px"></div>
+        <div id="visec-auto" style="margin-bottom:14px"></div>
+        <div style="font-weight:700;font-size:14px;margin-bottom:8px">Declarás vos</div>
+        <div id="visec-manual"></div>
+      </div>
     </div>
 
     <!-- ═══ INTELIGENCIA ARTIFICIAL ═══ -->
@@ -8414,6 +8424,47 @@ function exportarResumenGeneralPDF(){
   toast('PDF de resumen general generado','ok');
 }
 
+// ═══ VISEC CARNE (carne libre de deforestación para la UE) ═══
+// Requisitos tomados del Protocolo VISEC Carne (oct. 2025). Es un chequeo previo; la habilitación la otorga VISEC.
+const VISEC_MANUAL = [
+  ['ue','Estoy inscripto en el Registro de Proveedores para Faena de Exportación UE (Res. SENASA 53/2017) y tengo RENSPA UE'],
+  ['ddjj','Mi RENSPA tiene Declaración Jurada georreferenciada y el polígono fue verificado por SENASA'],
+  ['token','Compartí mi token de SIGSA con VISEC Carne'],
+  ['defo','Mi campo no tuvo deforestación posterior al 31/12/2020 (bosque de más de 0,5 ha)'],
+  ['areas','Mi campo no se superpone con áreas protegidas, OTBN ni territorios indígenas en conflicto'],
+  ['arca','Estoy al día fiscalmente (ARCA)'],
+  ['repsal','No figuro en el REPSAL (legalidad laboral)'],
+  ['inai','No tengo conflictos con pueblos originarios (INAI)'],
+  ['perm','Cumplo los períodos de permanencia exigidos por la UE (Res. SENASA 549/2016)'],
+  ['soja','Si los animales comen soja: tengo el Certificado de Soja Libre de Deforestación (VISEC Soja), o no consumen soja']
+];
+function visecToggle(k,on){
+  DB.settings.visec = DB.settings.visec || {chk:{}};
+  DB.settings.visec.chk = DB.settings.visec.chk || {};
+  DB.settings.visec.chk[k] = !!on;
+  saveToStorage(); renderVisec();
+}
+function renderVisec(){
+  const rEl=document.getElementById('visec-resultado'), aEl=document.getElementById('visec-auto'), mEl=document.getElementById('visec-manual');
+  if(!rEl||!aEl||!mEl) return;
+  const sen=DB.settings.senasa||{}, chk=(DB.settings.visec&&DB.settings.visec.chk)||{};
+  const act=DB.animales.filter(a=>a.activo), conRf=act.filter(a=>a.rfid).length;
+  const pots=DB.potreros||[], conPol=pots.filter(p=>p.poligono&&p.poligono.length>=3).length;
+  const auto=[
+    [!!sen.renspa, 'RENSPA cargado', sen.renspa?esc(sen.renspa):'Cargalo en Configuración → Datos SENASA'],
+    [pots.length>0&&conPol===pots.length, 'Potreros georreferenciados (polígono)', pots.length?`${conPol} de ${pots.length} potreros con polígono`:'No cargaste potreros'],
+    [act.length>0&&conRf===act.length, 'Identificación electrónica individual (caravana RFID)', act.length?`${conRf} de ${act.length} animales activos con RFID`:'Sin animales activos']
+  ];
+  aEl.innerHTML='<div style="font-weight:700;font-size:14px;margin-bottom:8px">Lo que RodeoFlow verifica</div>'+auto.map(x=>
+    `<div style="display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px"><span>${x[0]?'✅':'❌'}</span><span><b>${x[1]}</b><br><span style="color:var(--text3);font-size:12px">${x[2]}</span></span></div>`).join('');
+  mEl.innerHTML=VISEC_MANUAL.map(m=>
+    `<label style="display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px;cursor:pointer"><input type="checkbox" ${chk[m[0]]?'checked':''} onchange="visecToggle('${m[0]}',this.checked)" style="margin-top:3px"><span>${m[1]}</span></label>`).join('');
+  const faltaA=auto.filter(x=>!x[0]).length, faltaM=VISEC_MANUAL.filter(m=>!chk[m[0]]).length, falta=faltaA+faltaM;
+  rEl.innerHTML = falta===0
+    ? `<div style="padding:12px 14px;border-radius:8px;background:rgba(0,200,100,.12);color:var(--green);font-weight:700">✅ Cumplís los requisitos para postularte a VISEC Carne. Solicitá el alta y el análisis satelital en visec.com.ar.</div>`
+    : `<div style="padding:12px 14px;border-radius:8px;background:rgba(255,170,0,.12);color:var(--amber);font-weight:700">⚠️ Todavía no es apto: faltan ${falta} punto${falta>1?'s':''} (${faltaA} del sistema, ${faltaM} declarados por vos)</div>`;
+}
+
 // ═══ CUMPLIMIENTO NORMATIVO SENASA / RENSPA ═══
 
 // ── Última vacunación antiaftosa aplicada a un animal (o null si nunca) ──
@@ -8442,6 +8493,7 @@ function calcularCumplimientoAftosa(){
 }
 
 function renderSenasaResumen(){
+  try{ renderVisec(); }catch(e){}
   const idBox = document.getElementById('senasa-identificacion');
   const resBox = document.getElementById('senasa-aftosa-resumen');
   const pendBox = document.getElementById('senasa-aftosa-pendientes');
@@ -16707,7 +16759,7 @@ function initBaston() {
 
 // ─── VERSIÓN DE LA APP + AVISO DE VERSIÓN NUEVA ───
 // Cambiar este valor en cada publicación: los dispositivos con una copia vieja (tablet, celular, app instalada) lo detectan y ofrecen actualizar.
-const RF_VERSION = '2026-11-27.1';
+const RF_VERSION = '2026-12-03.1';
 console.log('RodeoFlow versión', RF_VERSION);
 let _rfUltimaBusqueda = 0;
 async function rfBuscarActualizacion(){
