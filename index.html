@@ -4301,6 +4301,23 @@ if (window.top !== window.self) { document.documentElement.style.display = 'none
 </div>
 
 <!-- Modal: Potrero -->
+<div id="modal-parcelas" class="modal-overlay">
+  <div class="modal" style="max-width:760px">
+    <div class="modal-header"><div class="modal-title" id="parc-titulo">🧩 Parcelas</div><button class="modal-close" onclick="closeModal('modal-parcelas')">✕</button></div>
+    <div class="modal-body">
+      <div style="font-size:12px;color:var(--text3);margin-bottom:10px">Dividí el potrero en parcelas para pastoreo rotativo. La hacienda sigue asignada al potrero; marcá cuál parcela está en pastoreo y cuáles descansan.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+        <input type="number" id="parc-n" class="form-control" style="max-width:90px" min="2" max="60" value="4">
+        <button class="btn-primary" onclick="parcelasDividir()">✂️ Dividir en partes iguales</button>
+        <button class="btn-secondary" onclick="parcelasAgregar()">＋ Agregar parcela</button>
+        <button class="btn-secondary" onclick="parcelasRotar()">🔄 Pasar a la siguiente</button>
+      </div>
+      <div id="parc-lista"></div>
+      <div id="parc-resumen" style="margin-top:10px;font-size:12.5px"></div>
+    </div>
+    <div class="modal-footer"><button class="btn-secondary" onclick="closeModal('modal-parcelas')">Cancelar</button><button class="btn-primary" onclick="parcelasGuardar()">💾 Guardar parcelas</button></div>
+  </div>
+</div>
 <div id="modal-potrero" class="modal-overlay">
   <div class="modal">
     <div class="modal-header"><div class="modal-title">🗺️ Nuevo Potrero</div><button class="modal-close" onclick="closeModal('modal-potrero')">✕</button></div>
@@ -13077,11 +13094,82 @@ function renderPotreros(){
   const tbody=document.getElementById('potreros-tbody');if(!tbody)return;
   tbody.innerHTML=DB.potreros.map((p,i)=>{
     const animales=saldoPotrero(p.nombre);
-    return `<tr><td>${esc(p.nombre)}${potCampoSelect(p)}</td><td class="td-mono">${p.ha||'--'} ha</td><td class="td-mono text-green">${animales}</td><td>${p.pasto||'--'}</td><td><span class="badge ${p.estado==='Activo'?'badge-green':'badge-gray'}">${esc(p.estado)}</span></td><td>
+    return `<tr><td>${esc(p.nombre)}${potCampoSelect(p)}${parcelasBadge(p)}</td><td class="td-mono">${p.ha||'--'} ha</td><td class="td-mono text-green">${animales}</td><td>${p.pasto||'--'}</td><td><span class="badge ${p.estado==='Activo'?'badge-green':'badge-gray'}">${esc(p.estado)}</span></td><td>
+      <button class="btn-secondary" style="padding:2px 10px;font-size:13px" onclick="abrirParcelas(${rfN(p.id)})">🧩 Parcelas</button>
       <button class="btn-secondary" style="padding:2px 10px;font-size:13px" onclick="irAMapaPotrero(${rfN(p.id)})">🛰️ Mapa</button>
       <button class="btn-danger" style="padding:2px 10px;font-size:13px" onclick="bajaPotrero(${rfN(i)})">🗑 Baja</button>
     </td></tr>`;
   }).join('')||emptyRow(6);
+}
+
+// ═══ PARCELAS DE POTRERO (pastoreo rotativo) ═══
+let _parcPot=null, _parcTmp=[];
+function _hoyISO(){ return new Date().toISOString().split('T')[0]; }
+function _parcDias(desde){ if(!desde) return ''; const d=Math.round((new Date(_hoyISO())-new Date(desde))/86400000); return d>=0?d:''; }
+function parcelasBadge(p){
+  const ps=p.parcelas||[]; if(!ps.length) return '';
+  const act=ps.find(x=>x.estado==='Pastoreo');
+  return `<div style="font-size:11px;color:var(--text3);margin-top:2px">🧩 ${ps.length} parcelas${act?` · en pastoreo: <b>${esc(act.nombre)}</b> (${_parcDias(act.desde)} d)`:''}</div>`;
+}
+function abrirParcelas(id){
+  const p=DB.potreros.find(x=>x.id===id); if(!p) return;
+  _parcPot=id; _parcTmp=JSON.parse(JSON.stringify(p.parcelas||[]));
+  document.getElementById('parc-titulo').textContent='🧩 Parcelas — '+p.nombre+(p.ha?' ('+p.ha+' ha)':'');
+  parcelasPintar(); openModal('modal-parcelas');
+}
+function parcelasLeer(){
+  document.querySelectorAll('#parc-lista [data-pi]').forEach(r=>{
+    const i=+r.dataset.pi, q=_parcTmp[i]; if(!q) return;
+    q.nombre=r.querySelector('.pc-nom').value.trim()||('Parcela '+(i+1));
+    q.ha=parseFloat(r.querySelector('.pc-ha').value)||0;
+    const est=r.querySelector('.pc-est').value;
+    if(est!==q.estado){ q.estado=est; q.desde=_hoyISO(); }
+  });
+}
+function parcelasPintar(){
+  const box=document.getElementById('parc-lista'), res=document.getElementById('parc-resumen'); if(!box) return;
+  const p=DB.potreros.find(x=>x.id===_parcPot)||{}, animales=saldoPotrero(p.nombre);
+  if(!_parcTmp.length){ box.innerHTML='<div style="color:var(--text3);font-size:13px">Todavía no hay parcelas. Elegí cuántas y tocá "Dividir en partes iguales".</div>'; res.innerHTML=''; return; }
+  box.innerHTML='<div style="display:grid;grid-template-columns:1.4fr .8fr 1fr .7fr auto;gap:6px;font-size:11px;color:var(--text3);margin-bottom:4px"><span>Nombre</span><span>Hectáreas</span><span>Estado</span><span>Días</span><span></span></div>'+
+  _parcTmp.map((q,i)=>`<div data-pi="${i}" style="display:grid;grid-template-columns:1.4fr .8fr 1fr .7fr auto;gap:6px;margin-bottom:6px;align-items:center">
+    <input class="form-control pc-nom" value="${esc(q.nombre)}">
+    <input type="number" step="0.1" class="form-control pc-ha" value="${q.ha||''}">
+    <select class="form-control pc-est" onchange="parcelasLeer();parcelasPintar()"><option ${q.estado==='Pastoreo'?'selected':''}>Pastoreo</option><option ${q.estado!=='Pastoreo'?'selected':''} value="Descanso">Descanso</option></select>
+    <span class="td-mono" style="font-size:12px">${_parcDias(q.desde)!==''?_parcDias(q.desde)+' d':'--'}</span>
+    <button class="btn-danger" style="padding:2px 8px" onclick="parcelasQuitar(${i})">✕</button></div>`).join('');
+  const suma=_parcTmp.reduce((a,q)=>a+(q.ha||0),0), act=_parcTmp.filter(q=>q.estado==='Pastoreo');
+  let h=`Suma de parcelas: <b>${Math.round(suma*100)/100} ha</b>`;
+  if(p.ha) h+=Math.abs(suma-p.ha)>0.05*p.ha?` <span style="color:var(--amber)">⚠️ el potrero tiene ${p.ha} ha</span>`:` <span style="color:var(--green)">✅ coincide con el potrero</span>`;
+  if(act.length){ const ha=act.reduce((a,q)=>a+(q.ha||0),0); if(ha&&animales) h+=`<br>En pastoreo: <b>${animales}</b> animales sobre <b>${Math.round(ha*100)/100} ha</b> → <b>${(animales/ha).toFixed(1)} animales/ha</b>`; }
+  res.innerHTML=h;
+}
+function parcelasDividir(){
+  parcelasLeer();
+  const p=DB.potreros.find(x=>x.id===_parcPot); if(!p) return;
+  const n=parseInt($v('parc-n'),10);
+  if(!n||n<2||n>60){ toast('Elegí entre 2 y 60 parcelas','err'); return; }
+  if(_parcTmp.length && !confirm('Ya hay parcelas cargadas. ¿Reemplazarlas por una nueva división?')) return;
+  const ha=p.ha?Math.round(p.ha/n*100)/100:0, hoy=_hoyISO();
+  _parcTmp=Array.from({length:n},(_,i)=>({id:Date.now()+i,nombre:'Parcela '+(i+1),ha,estado:i===0?'Pastoreo':'Descanso',desde:hoy}));
+  if(!p.ha) toast('El potrero no tiene hectáreas cargadas: completalas en cada parcela','info');
+  parcelasPintar();
+}
+function parcelasAgregar(){ parcelasLeer(); _parcTmp.push({id:Date.now(),nombre:'Parcela '+(_parcTmp.length+1),ha:0,estado:'Descanso',desde:_hoyISO()}); parcelasPintar(); }
+function parcelasQuitar(i){ parcelasLeer(); _parcTmp.splice(i,1); parcelasPintar(); }
+function parcelasRotar(){
+  parcelasLeer(); if(_parcTmp.length<2){ toast('Necesitás al menos 2 parcelas','err'); return; }
+  let i=_parcTmp.findIndex(q=>q.estado==='Pastoreo'), hoy=_hoyISO();
+  if(i>=0){ _parcTmp[i].estado='Descanso'; _parcTmp[i].desde=hoy; }
+  const j=(i+1)%_parcTmp.length; _parcTmp[j].estado='Pastoreo'; _parcTmp[j].desde=hoy;
+  parcelasPintar(); toast('Pastoreo pasó a '+_parcTmp[j].nombre+' (guardá para confirmar)','ok');
+}
+function parcelasGuardar(){
+  parcelasLeer();
+  const p=DB.potreros.find(x=>x.id===_parcPot); if(!p) return;
+  if(_parcTmp.filter(q=>q.estado==='Pastoreo').length>1){ toast('Solo una parcela puede estar en pastoreo a la vez','err'); return; }
+  p.parcelas=_parcTmp.map(q=>({id:q.id,nombre:q.nombre,ha:q.ha||0,estado:q.estado,desde:q.desde||''}));
+  addHistorial('Potrero',`Parcelas de ${p.nombre}: ${p.parcelas.length}`,'','');
+  saveToStorage(); closeModal('modal-parcelas'); renderPotreros(); toast('Parcelas guardadas ✅','ok');
 }
 
 // ═══ MONITOREO DE AGUADAS ═══
@@ -16759,7 +16847,7 @@ function initBaston() {
 
 // ─── VERSIÓN DE LA APP + AVISO DE VERSIÓN NUEVA ───
 // Cambiar este valor en cada publicación: los dispositivos con una copia vieja (tablet, celular, app instalada) lo detectan y ofrecen actualizar.
-const RF_VERSION = '2026-12-03.1';
+const RF_VERSION = '2026-12-12.1';
 console.log('RodeoFlow versión', RF_VERSION);
 let _rfUltimaBusqueda = 0;
 async function rfBuscarActualizacion(){
