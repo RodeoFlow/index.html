@@ -13421,7 +13421,7 @@ function dibujarPotrerosGuardados(){
     const animales=saldoPotrero(p.nombre);
     const color = colorPotrero(p.id);
     const opacidad = p.estado==='Activo' ? 0.35 : 0.15;
-    const poly=L.polygon(p.poligono, {color, weight:3, fillOpacity:opacidad}).addTo(_mapaPotreros);
+    const poly=L.polygon(p.poligono, {color, weight:3, fillOpacity:opacidad, interactive:!_dibujoActivo}).addTo(_mapaPotreros);
     const tienePar=(p.parcelas||[]).some(q=>q.poligono&&q.poligono.length>=3);
     poly.bindTooltip(`${esc(p.nombre)} · ${animales} 🐄`, {permanent:!tienePar, direction:'center', className:'mappot-label'});
     poly.bindPopup(`<b>${esc(p.nombre)}</b><br>${(p.ha||0).toFixed(1)} ha · ${animales} animal(es)<br>Estado: ${esc(p.estado)}`);
@@ -13429,7 +13429,7 @@ function dibujarPotrerosGuardados(){
     (p.parcelas||[]).forEach(q=>{
       if(!q.poligono||q.poligono.length<3) return;
       const na=animalesParcela(p,q), past=q.estado==='Pastoreo';
-      const pl=L.polygon(q.poligono,{color:past?'#4ade80':'#94a3b8',weight:2,dashArray:'5,4',fillOpacity:past?0.3:0.1}).addTo(_mapaPotreros);
+      const pl=L.polygon(q.poligono,{color:past?'#4ade80':'#94a3b8',weight:2,dashArray:'5,4',fillOpacity:past?0.3:0.1,interactive:!_dibujoActivo}).addTo(_mapaPotreros);
       pl.bindTooltip(`${esc(q.nombre)} · ${na} 🐄`,{permanent:true,direction:'center',className:'mappot-label'});
       pl.bindPopup(`<b>${esc(q.nombre)}</b> (${esc(p.nombre)})<br>${(q.ha||0).toFixed(1)} ha · ${na} animal(es)<br>${esc(q.estado)}`);
       _capasPotreros.push(pl);
@@ -13466,6 +13466,7 @@ function iniciarDibujoPotrero(){
   _dibujoActivo=true;
   _puntosDibujo=[];
   limpiarDibujoTemp();
+  dibujarPotrerosGuardados();
   actualizarInfoDibujo();
   toast(`Hacé clic sobre el mapa para marcar los límites de "${esc(_potreroEnEdicion.nombre)}"`,'info');
 }
@@ -13476,7 +13477,7 @@ function iniciarDibujoParcela(){
   _potreroEnEdicion=DB.potreros.find(p=>p.id===potId);
   if(!_potreroEnEdicion){ toast('Potrero no encontrado','err'); return; }
   _modoParcela=true; _dibujoActivo=true; _puntosDibujo=[];
-  limpiarDibujoTemp(); actualizarInfoDibujo();
+  limpiarDibujoTemp(); dibujarPotrerosGuardados(); actualizarInfoDibujo();
   toast(`Marcá con clics el contorno de la parcela dentro de "${esc(_potreroEnEdicion.nombre)}" y tocá "Finalizar y guardar"`,'info');
 }
 function finalizarDibujoParcela(){
@@ -13557,6 +13558,7 @@ function cancelarDibujoPotrero(){
   _puntosDibujo=[];
   _potreroEnEdicion=null;
   actualizarInfoDibujo();
+  dibujarPotrerosGuardados();
   toast('Dibujo cancelado','info');
 }
 
@@ -16946,7 +16948,7 @@ function initBaston() {
 
 // ─── VERSIÓN DE LA APP + AVISO DE VERSIÓN NUEVA ───
 // Cambiar este valor en cada publicación: los dispositivos con una copia vieja (tablet, celular, app instalada) lo detectan y ofrecen actualizar.
-const RF_VERSION = '2026-12-12.2';
+const RF_VERSION = '2026-12-12.3';
 console.log('RodeoFlow versión', RF_VERSION);
 let _rfUltimaBusqueda = 0;
 async function rfBuscarActualizacion(){
