@@ -53,6 +53,14 @@
   <div class="card">
     <div class="tot"><span id="n">0</span> <small>animales contados</small></div>
     <div class="help" id="det" style="margin-top:6px"></div>
+    <div style="margin-top:12px" class="row">
+      <label class="help">Detalle:</label>
+      <select id="detalle" style="padding:8px;border-radius:8px;background:#0f1a14;color:var(--tx);border:1px solid var(--bd)">
+        <option value="3" selected>Alto (fotos aéreas / dron) — más lento</option>
+        <option value="1">Normal (rápido)</option>
+      </select>
+    </div>
+    <label class="help" style="display:block;margin-top:8px"><input type="checkbox" id="otros" checked> Contar también lo que el modelo confunda con caballo, oveja o perro (en fotos aéreas pasa seguido)</label>
     <div style="margin-top:12px">
       <label class="help">Sensibilidad: <b id="umbralTx">35%</b> (más baja = detecta más, pero puede confundir)</label>
       <input id="umbral" type="range" min="10" max="80" value="35">
@@ -78,13 +86,13 @@
 (function(){
   var $=function(i){return document.getElementById(i)};
   var cv=$('cv'), ctx=cv.getContext('2d'), est=$('est');
-  var model=null, img=null, dets=[], manual=[], quitados={}, VID=null, vidIdx=0;
+  var rawFoto=null, model=null, img=null, dets=[], manual=[], quitados={}, VID=null, vidIdx=0;
 
   function msg(t,cls){ est.className=cls||''; est.textContent=t; }
 
   function cargarModelo(){
     if(typeof cocoSsd==='undefined'){ msg('No se pudo cargar el detector. Revisá tu conexión y recargá.','er'); return; }
-    cocoSsd.load({base:'lite_mobilenet_v2'}).then(function(m){
+    cocoSsd.load({base:'mobilenet_v2'}).then(function(m){
       model=m; msg('Modelo listo ✅ Sacá o elegí una foto de la hacienda.','ok');
     }).catch(function(){ msg('No se pudo descargar el modelo. Revisá tu conexión y recargá.','er'); });
   }
@@ -110,16 +118,45 @@
 
   function detectar(){
     msg('Detectando animales…','al'); manual=[]; quitados={}; $('reset').disabled=true;
-    model.detect(img,100,0.1).then(function(r){
-      dets=filtrar(r);
+    detectarTodo(img,function(k,n){ if(n>1) msg('Detectando animales… zona '+k+' de '+n,'al'); }).then(function(r){
+      rawFoto=r; dets=filtrar(r);
       msg('Listo ✅ Revisá los recuadros y corregí lo que haga falta.','ok');
       $('reset').disabled=false; pintar();
     }).catch(function(){ msg('Error al detectar. Probá con otra foto.','er'); });
   }
 
+  function iou(a,b){
+    var x1=Math.max(a.bbox[0],b.bbox[0]), y1=Math.max(a.bbox[1],b.bbox[1]), x2=Math.min(a.bbox[0]+a.bbox[2],b.bbox[0]+b.bbox[2]), y2=Math.min(a.bbox[1]+a.bbox[3],b.bbox[1]+b.bbox[3]);
+    var i=Math.max(0,x2-x1)*Math.max(0,y2-y1), u=a.bbox[2]*a.bbox[3]+b.bbox[2]*b.bbox[3]-i; return u>0?i/u:0;
+  }
+  function nms(L){
+    L.sort(function(a,b){return b.score-a.score;}); var out=[];
+    L.forEach(function(d){ if(!out.some(function(o){return iou(o,d)>0.4;})) out.push(d); }); return out;
+  }
+  // En fotos aéreas los animales son chicos: se parte la imagen en mosaicos (con solape) y se detecta en cada uno
+  function detectarTodo(src,onProg){
+    var g=parseInt($('detalle').value,10)||1;
+    if(g<=1) return model.detect(src,100,0.05);
+    var ov=0.2, W=src.width, H=src.height, tw=W/(g-(g-1)*ov), th=H/(g-(g-1)*ov), jobs=[];
+    for(var gy=0;gy<g;gy++) for(var gx=0;gx<g;gx++) jobs.push([gx*tw*(1-ov),gy*th*(1-ov)]);
+    var all=[], t=document.createElement('canvas'); t.width=Math.round(tw); t.height=Math.round(th); var tc=t.getContext('2d');
+    return jobs.reduce(function(pr,j,k){ return pr.then(function(){
+      tc.drawImage(src,j[0],j[1],tw,th,0,0,t.width,t.height);
+      return model.detect(t,100,0.05).then(function(r){ r.forEach(function(d){ all.push({class:d.class,score:d.score,bbox:[d.bbox[0]+j[0],d.bbox[1]+j[1],d.bbox[2],d.bbox[3]]}); }); if(onProg) onProg(k+1,jobs.length); });
+    }); },Promise.resolve()).then(function(){
+      var cl={}; all.forEach(function(d){ (cl[d.class]=cl[d.class]||[]).push(d); });
+      var out=[]; Object.keys(cl).forEach(function(k){ out=out.concat(nms(cl[k])); }); return out;
+    });
+  }
+  function refiltrar(){
+    if(VID) VID.forEach(function(f){ f.dets=filtrar(f.raw); });
+    if(VID&&VID[vidIdx]) dets=VID[vidIdx].dets; else if(rawFoto) dets=filtrar(rawFoto);
+    quitados={}; pintar();
+  }
   function filtrar(r){
-    var out=r.filter(function(d){return d.class==='cow';}).map(function(d,i){return {x:d.bbox[0],y:d.bbox[1],w:d.bbox[2],h:d.bbox[3],s:d.score,id:i};});
-    var o={}; r.forEach(function(d){ if(d.class!=='cow' && d.score>=0.3) o[d.class]=(o[d.class]||0)+1; }); out.otros=o; return out;
+    var cls=$('otros').checked?{cow:1,horse:1,sheep:1,dog:1}:{cow:1};
+    var out=r.filter(function(d){return cls[d.class];}).map(function(d,i){return {x:d.bbox[0],y:d.bbox[1],w:d.bbox[2],h:d.bbox[3],s:d.score,id:i};});
+    var o={}; r.forEach(function(d){ if(!cls[d.class] && d.score>=0.3) o[d.class]=(o[d.class]||0)+1; }); out.otros=o; return out;
   }
 
   function procesarVideo(f){
@@ -136,7 +173,7 @@
     function empezar(){
       var dur=v.duration; if(!isFinite(dur)||dur<=0){ msg('No pude leer la duración del video.','er'); return; }
       var k=Math.min(1,960/Math.max(v.videoWidth,v.videoHeight)), w=Math.round(v.videoWidth*k), h=Math.round(v.videoHeight*k);
-      var n=Math.min(30,Math.max(3,Math.floor(dur))), frames=[], i=0;
+      var n=Math.min(parseInt($('detalle').value,10)>1?15:30,Math.max(3,Math.floor(dur))), frames=[], i=0;
       var tmp=document.createElement('canvas'); tmp.width=w; tmp.height=h; var tc=tmp.getContext('2d');
       $('reset').disabled=true;
       (function paso(){
@@ -151,7 +188,7 @@
           if(hecho) return; hecho=true; clearTimeout(tmo);
           v.onseeked=null; tc.drawImage(v,0,0,w,h);
           var fr=document.createElement('canvas'); fr.width=w; fr.height=h; fr.getContext('2d').drawImage(tmp,0,0);
-          model.detect(fr,100,0.1).then(function(r){ frames.push({t:v.currentTime,cv:fr,dets:filtrar(r)}); i++; paso(); });
+          detectarTodo(fr,function(k,m){ if(m>1) msg('Analizando video… cuadro '+(i+1)+' de '+n+' (zona '+k+'/'+m+')','al'); }).then(function(r){ frames.push({t:v.currentTime,cv:fr,raw:r,dets:filtrar(r)}); i++; paso(); });
         };
         v.currentTime=Math.min(Math.max(0,dur-0.05),(i+0.5)*dur/n);
       })();
@@ -219,6 +256,7 @@
     else el.innerHTML='<span class="al">⚠️ Sobran '+d+': contaste '+total+' y la app tiene '+esp+'. Revisá si falta cargar ingresos o nacimientos.</span>';
   }
 
+  $('otros').addEventListener('change',refiltrar);
   $('umbral').addEventListener('input',function(){ $('umbralTx').textContent=this.value+'%'; pintar(); });
   $('esp').addEventListener('input',function(){ comparar(visibles().length+manual.length); });
   $('reset').addEventListener('click',function(){ manual=[]; quitados={}; pintar(); });
