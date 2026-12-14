@@ -110,36 +110,48 @@
 
   function detectar(){
     msg('Detectando animales…','al'); manual=[]; quitados={}; $('reset').disabled=true;
-    model.detect(img,100).then(function(r){
+    model.detect(img,100,0.1).then(function(r){
       dets=filtrar(r);
       msg('Listo ✅ Revisá los recuadros y corregí lo que haga falta.','ok');
       $('reset').disabled=false; pintar();
     }).catch(function(){ msg('Error al detectar. Probá con otra foto.','er'); });
   }
 
-  function filtrar(r){ return r.filter(function(d){return d.class==='cow';}).map(function(d,i){return {x:d.bbox[0],y:d.bbox[1],w:d.bbox[2],h:d.bbox[3],s:d.score,id:i};}); }
+  function filtrar(r){
+    var out=r.filter(function(d){return d.class==='cow';}).map(function(d,i){return {x:d.bbox[0],y:d.bbox[1],w:d.bbox[2],h:d.bbox[3],s:d.score,id:i};});
+    var o={}; r.forEach(function(d){ if(d.class!=='cow' && d.score>=0.3) o[d.class]=(o[d.class]||0)+1; }); out.otros=o; return out;
+  }
 
   function procesarVideo(f){
     var url=URL.createObjectURL(f), v=document.createElement('video');
-    v.muted=true; v.playsInline=true; v.preload='auto'; v.src=url;
+    v.muted=true; v.setAttribute('playsinline',''); v.playsInline=true; v.preload='auto'; v.src=url;
     v.onerror=function(){ msg('No pude abrir ese video. Probá con otro formato (mp4).','er'); };
-    v.onloadedmetadata=function(){
+    var arrancado=false;
+    function arrancar(){
+      if(arrancado) return; arrancado=true;
+      var pl=v.play(); if(pl&&pl.then){ pl.then(function(){ v.pause(); empezar(); }).catch(function(){ empezar(); }); } else { v.pause(); empezar(); }
+    }
+    v.onloadedmetadata=function(){ setTimeout(arrancar,300); };
+    v.onloadeddata=arrancar;
+    function empezar(){
       var dur=v.duration; if(!isFinite(dur)||dur<=0){ msg('No pude leer la duración del video.','er'); return; }
       var k=Math.min(1,960/Math.max(v.videoWidth,v.videoHeight)), w=Math.round(v.videoWidth*k), h=Math.round(v.videoHeight*k);
       var n=Math.min(30,Math.max(3,Math.floor(dur))), frames=[], i=0;
       var tmp=document.createElement('canvas'); tmp.width=w; tmp.height=h; var tc=tmp.getContext('2d');
       $('reset').disabled=true;
       (function paso(){
-        if(i>=n){ URL.revokeObjectURL(url); VID=frames; $('vidbox').style.display='block'; $('reset').disabled=false;
+        if(i>=n){ URL.revokeObjectURL(url); if(!frames.length){ msg('No pude leer cuadros de ese video en este celular. Probá con un video en formato mp4 más corto.','er'); $('reset').disabled=false; return; } VID=frames; $('vidbox').style.display='block'; $('reset').disabled=false;
           msg('Video analizado ✅ ('+n+' cuadros). Mirá el resumen y corregí el mejor cuadro.','ok');
           var u=$('umbral').value/100, best=0, bc=-1;
           frames.forEach(function(fr,j){ var c=fr.dets.filter(function(d){return d.s>=u;}).length; if(c>bc){bc=c;best=j;} });
           cargarCuadro(best); return; }
         msg('Analizando video… cuadro '+(i+1)+' de '+n,'al');
+        var hecho=false, tmo=setTimeout(function(){ if(hecho) return; hecho=true; v.onseeked=null; i++; paso(); },5000);
         v.onseeked=function(){
+          if(hecho) return; hecho=true; clearTimeout(tmo);
           v.onseeked=null; tc.drawImage(v,0,0,w,h);
           var fr=document.createElement('canvas'); fr.width=w; fr.height=h; fr.getContext('2d').drawImage(tmp,0,0);
-          model.detect(fr,100).then(function(r){ frames.push({t:v.currentTime,cv:fr,dets:filtrar(r)}); i++; paso(); });
+          model.detect(fr,100,0.1).then(function(r){ frames.push({t:v.currentTime,cv:fr,dets:filtrar(r)}); i++; paso(); });
         };
         v.currentTime=Math.min(Math.max(0,dur-0.05),(i+0.5)*dur/n);
       })();
@@ -178,7 +190,8 @@
     });
     var total=v.length+manual.length;
     $('n').textContent=total;
-    $('det').textContent=v.length+' detectados por la IA'+(manual.length?' · '+manual.length+' sumados a mano':'')+(Object.keys(quitados).length?' · '+Object.keys(quitados).length+' sacados':'');
+    var ot=dets.otros?Object.keys(dets.otros).map(function(k){return k+' ×'+dets.otros[k];}).join(', '):'';
+    $('det').textContent=(v.length===0&&!manual.length?'⚠️ El modelo no encontró vacas con esta sensibilidad. Bajá la sensibilidad o sumá animales tocando la imagen.'+(ot?' (Vio otros objetos: '+ot+')':'')+' · ':'')+v.length+' detectados por la IA'+(manual.length?' · '+manual.length+' sumados a mano':'')+(Object.keys(quitados).length?' · '+Object.keys(quitados).length+' sacados':'');
     comparar(total);
     resumenVideo();
   }
