@@ -3238,7 +3238,7 @@ if (window.top !== window.self) { document.documentElement.style.display = 'none
       <div class="card">
         <div class="card-title">👥 Usuarios y roles</div>
         <p style="color:var(--text2);font-size:13px;margin-bottom:10px">
-          Cada teléfono ingresa con su propio rol: <strong>Dueño</strong> ve todo (finanzas, reportes, configuración);
+          Cada teléfono ingresa con su propio rol: <strong>Dueño</strong> ve todo (finanzas, reportes, configuración); <strong>Administrador</strong> ve y hace lo mismo que el Dueño;
           <strong>Capataz</strong> maneja el día a día (sanidad, campo, balanza, reproducción) sin ver compras/ventas ni rentabilidad;
           <strong>Peón</strong> solo carga pesadas, sanidad e insumos.
         </p>
@@ -5597,6 +5597,7 @@ function rolActual(){
   const d = (typeof window.rfRolDispositivo === 'function' && window.rfRolDispositivo()) || '';
   if (d === 'peon' && (r === 'Dueño' || r === 'Capataz')) return 'Peón';
   if (d === 'vet' && (r === 'Dueño' || r === 'Capataz')) return 'Veterinario';
+  if (r === 'Administrador') return 'Dueño'; // Administrador = mismos permisos que el Dueño
   return r;
 }
 
@@ -10651,7 +10652,7 @@ function renderConfigPhones(){
     DB.settings.phones=phones;
     saveToStorage();
   }
-  const roles=['Dueño','Capataz','Peón','Veterinario'];
+  const roles=['Dueño','Administrador','Capataz','Peón','Veterinario'];
   el.innerHTML=phones.map((p,i)=>`
     <div class="phone-slot">
       <div class="phone-slot-num">${i+1}</div>
@@ -16948,7 +16949,7 @@ function initBaston() {
 
 // ─── VERSIÓN DE LA APP + AVISO DE VERSIÓN NUEVA ───
 // Cambiar este valor en cada publicación: los dispositivos con una copia vieja (tablet, celular, app instalada) lo detectan y ofrecen actualizar.
-const RF_VERSION = '2026-12-12.3';
+const RF_VERSION = '2026-12-16.1';
 console.log('RodeoFlow versión', RF_VERSION);
 let _rfUltimaBusqueda = 0;
 async function rfBuscarActualizacion(){
