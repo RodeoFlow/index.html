@@ -10645,10 +10645,10 @@ function renderConfigPhones(){
   const el=document.getElementById('phone-slots-config'); if(!el) return;
   let phones=DB.settings.phones||[{num:'',name:'Titular'},{num:'',name:'Operario'},{num:'',name:'Administrador'},{num:'',name:'Veterinario'}];
   // Migración: si el establecimiento ya tenía solo 3 teléfonos guardados, agregamos el 4to (Veterinario) sin perder los existentes
-  const nombresBase=['Titular','Operario','Administrador','Veterinario'];
-  const rolesBase=['Dueño','Peón','Dueño','Veterinario'];
-  if(phones.length<4){
-    while(phones.length<4){ phones.push({num:'',name:nombresBase[phones.length],rol:rolesBase[phones.length]}); }
+  const nombresBase=['Titular','Operario','Administrador','Veterinario','Administrador'];
+  const rolesBase=['Dueño','Peón','Dueño','Veterinario','Administrador'];
+  if(phones.length<5){
+    while(phones.length<5){ phones.push({num:'',name:nombresBase[phones.length],rol:rolesBase[phones.length]}); }
     DB.settings.phones=phones;
     saveToStorage();
   }
@@ -10670,8 +10670,8 @@ function renderConfigPhones(){
 }
 
 async function savePhoneConfig(){
-  const phones=DB.settings.phones||[{name:'Titular'},{name:'Operario'},{name:'Administrador'},{name:'Veterinario'}];
-  for (const i of [0,1,2,3]) {
+  const phones=DB.settings.phones||[{name:'Titular'},{name:'Operario'},{name:'Administrador'},{name:'Veterinario'},{name:'Administrador',rol:'Administrador'}];
+  for (const i of [0,1,2,3,4]) {
     const el=document.getElementById('cfg-phone-'+i);
     const rolEl=document.getElementById('cfg-phone-rol-'+i);
     const pinEl=document.getElementById('cfg-phone-pin-'+i);
@@ -16949,7 +16949,7 @@ function initBaston() {
 
 // ─── VERSIÓN DE LA APP + AVISO DE VERSIÓN NUEVA ───
 // Cambiar este valor en cada publicación: los dispositivos con una copia vieja (tablet, celular, app instalada) lo detectan y ofrecen actualizar.
-const RF_VERSION = '2026-12-16.1';
+const RF_VERSION = '2026-12-16.2';
 console.log('RodeoFlow versión', RF_VERSION);
 let _rfUltimaBusqueda = 0;
 async function rfBuscarActualizacion(){
