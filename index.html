@@ -1613,51 +1613,6 @@ if (window.top !== window.self) { document.documentElement.style.display = 'none
         </div>
       </div>
 
-      <!-- ── MODO TROPA ── -->
-      <div class="card" style="margin-bottom:16px;border-left:3px solid var(--blue)">
-        <div class="card-title">🐄 Modo Tropa — Manejo grupal por potrero</div>
-        <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px">
-          <div style="flex:1;min-width:200px">
-            <label class="form-label">Potrero / Lote</label>
-            <select id="tropa-potrero" class="form-control" onchange="document.getElementById('tropa-parcela').value='';cargarTropa()"><option value="">-- Seleccionar --</option></select>
-          </div>
-          <div style="min-width:170px;display:none" id="tropa-parcela-wrap"><label class="form-label">Parcela</label><select id="tropa-parcela" class="form-control" onchange="cargarTropa()"><option value="">Todo el potrero</option></select></div>
-          <div style="min-width:170px"><label class="form-label">Categoría</label><select id="tropa-cat" class="form-control" onchange="cargarTropa()"><option value="">Todas</option></select></div>
-          <span class="sx-leyenda"><span><i style="border-color:#3498db"></i>Macho</span><span><i style="border-color:#e84393"></i>Hembra</span></span>
-          <div style="font-size:13px;color:var(--text3)" id="tropa-count-info"></div>
-        </div>
-        <div id="tropa-lista-box" style="display:none">
-          <div class="tbl-wrap" style="max-height:260px;overflow-y:auto">
-            <table>
-              <thead><tr><th style="width:36px"><input type="checkbox" id="tropa-check-all" checked onchange="toggleTropaAll(this)"></th><th>RP</th><th>Categoría</th><th>Peso actual</th></tr></thead>
-              <tbody id="tropa-tbody"></tbody>
-            </table>
-          </div>
-
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px">
-            <div style="background:var(--bg3);border-radius:8px;padding:12px">
-              <div style="font-weight:700;font-size:14px;margin-bottom:8px">📍 Trasladar tropa a otro potrero</div>
-              <div class="form-group"><label class="form-label">Potrero destino</label><select id="tropa-destino" class="form-control" onchange="tropaParcelasDestino()"><option value="">-- Seleccionar --</option></select></div>
-              <div class="form-group" id="tropa-destino-parcela-wrap" style="display:none"><label class="form-label">Parcela destino (opcional)</label><select id="tropa-destino-parcela" class="form-control"><option value="">Sin parcela</option></select></div>
-              <div class="form-row">
-                <div class="form-group"><label class="form-label">Fecha</label><input type="date" id="tropa-traslado-fecha" class="form-control"></div>
-                <div class="form-group"><label class="form-label">Motivo</label><input type="text" id="tropa-traslado-motivo" class="form-control" placeholder="Rotación, pastura, etc."></div>
-              </div>
-              <button class="btn-primary" style="width:100%" onclick="ejecutarTrasladoTropa()">📍 Trasladar seleccionados</button>
-            </div>
-            <div style="background:var(--bg3);border-radius:8px;padding:12px">
-              <div style="font-weight:700;font-size:14px;margin-bottom:8px">⚖️ Registrar pesada grupal</div>
-              <div class="form-row">
-                <div class="form-group"><label class="form-label">Fecha</label><input type="date" id="tropa-pesada-fecha" class="form-control"></div>
-                <div class="form-group"><label class="form-label">Operador</label><input type="text" id="tropa-pesada-operador" class="form-control" placeholder="Nombre"></div>
-              </div>
-              <div class="form-group"><label class="form-label">Peso promedio de la tropa (kg) — ajustable por animal en la tabla</label><input type="number" id="tropa-pesada-promedio" class="form-control" placeholder="380" oninput="aplicarPesoPromedioTropa(this.value)"></div>
-              <button class="btn-primary" style="width:100%" onclick="ejecutarPesadaTropa()">⚖️ Registrar pesada de la tropa</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
       <!-- ══ CONSUMO EN ENCIERRE ══ -->
       <div class="card" style="margin-top:16px;border-left:3px solid var(--amber)">
         <div class="card-title" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
@@ -1679,76 +1634,6 @@ if (window.top !== window.self) { document.documentElement.style.display = 'none
         </div>
       </div>
 
-      <!-- ══ CONVERSIÓN ALIMENTICIA ══ -->
-      <div class="card" id="page-conv-alim" style="margin-top:16px;border-left:3px solid var(--blue)">
-        <div class="card-title">📊 Conversión Alimenticia</div>
-        <div class="tabs" style="margin-bottom:12px">
-          <div class="tab active" onclick="switchTab('conv-alim','conv-lote')">Por lote/potrero</div>
-          <div class="tab" onclick="switchTab('conv-alim','conv-animal')">Por animal (RP)</div>
-        </div>
-
-        <div class="tab-content active">
-          <div class="form-row">
-            <div class="form-group"><label class="form-label">Lote / Potrero</label><select id="ca-lote-potrero" class="form-control"><option value="">-- Elegir --</option></select></div>
-            <div class="form-group"><label class="form-label">Desde</label><input type="date" id="ca-lote-desde" class="form-control"></div>
-            <div class="form-group"><label class="form-label">Hasta</label><input type="date" id="ca-lote-hasta" class="form-control"></div>
-          </div>
-          <button class="btn-primary" onclick="calcularConversionLote()">⚙️ Calcular conversión del lote</button>
-          <div id="ca-lote-resultado" style="margin-top:12px"></div>
-        </div>
-
-        <div class="tab-content">
-          <div class="form-row">
-            <div class="form-group"><label class="form-label">RP del animal</label><input type="text" id="ca-rp" class="form-control" placeholder="1001"></div>
-            <div class="form-group"><label class="form-label">Desde (opcional, si no se toma la 1ª pesada)</label><input type="date" id="ca-animal-desde" class="form-control"></div>
-            <div class="form-group"><label class="form-label">Hasta (opcional, si no se toma la última pesada)</label><input type="date" id="ca-animal-hasta" class="form-control"></div>
-          </div>
-          <button class="btn-primary" onclick="calcularConversionAnimal()">⚙️ Calcular conversión del animal</button>
-          <div id="ca-animal-resultado" style="margin-top:12px"></div>
-        </div>
-      </div>
-
-      <!-- ══ RENDIMIENTO GDP ══ -->
-      <div class="card" style="margin-top:16px;border-left:3px solid var(--green)">
-        <div class="card-title">📈 Rendimiento de Ganancia de Peso (GDP)</div>
-
-        <h3 style="margin:4px 0 8px;font-size:14px">🎯 Objetivos de GDP por lote</h3>
-        <div class="form-row">
-          <div class="form-group"><label class="form-label">Lote / Potrero</label><select id="gdp-obj-potrero" class="form-control"></select></div>
-          <div class="form-group"><label class="form-label">Objetivo (kg/día)</label><input type="number" id="gdp-obj-valor" class="form-control" step="0.05" value="1.0"></div>
-          <div class="form-group" style="align-self:flex-end"><button class="btn-secondary" onclick="guardarObjetivoGDP()">💾 Guardar objetivo</button></div>
-        </div>
-        <div class="tbl-wrap" style="margin-bottom:20px">
-          <table><thead><tr><th>Lote / Potrero</th><th>Objetivo</th><th>GDP real (30 días)</th><th>Estado</th><th></th></tr></thead>
-          <tbody id="gdp-objetivos-tbody"></tbody></table>
-        </div>
-
-        <h3 style="margin:4px 0 8px;font-size:14px">🏆 Ranking de potreros por GDP (últimos 90 días)</h3>
-        <div class="form-row" style="margin-bottom:4px">
-          <div class="form-group" style="max-width:200px"><label class="form-label">Ventana</label>
-            <select id="gdp-rank-dias" class="form-control" onchange="renderRankingGDP()">
-              <option value="30">Últimos 30 días</option>
-              <option value="90" selected>Últimos 90 días</option>
-              <option value="365">Último año</option>
-            </select>
-          </div>
-        </div>
-        <div id="gdp-ranking" style="margin-bottom:20px"></div>
-
-        <h3 style="margin:4px 0 8px;font-size:14px">📉 Tendencia de GDP</h3>
-        <div class="form-row">
-          <div class="form-group"><label class="form-label">Ver</label>
-            <select id="gdp-trend-tipo" class="form-control" onchange="renderTendenciaGDP()">
-              <option value="rodeo">Todo el rodeo (promedio mensual)</option>
-              <option value="potrero">Por potrero</option>
-              <option value="rp">Por animal (RP)</option>
-            </select>
-          </div>
-          <div class="form-group" id="gdp-trend-potrero-wrap" style="display:none"><label class="form-label">Potrero</label><select id="gdp-trend-potrero" class="form-control" onchange="renderTendenciaGDP()"></select></div>
-          <div class="form-group" id="gdp-trend-rp-wrap" style="display:none"><label class="form-label">RP</label><input type="text" id="gdp-trend-rp" class="form-control" oninput="renderTendenciaGDP()" placeholder="1001"></div>
-        </div>
-        <canvas id="chart-gdp-tendencia" width="700" height="220" style="display:block;width:100%;max-width:700px;margin-top:8px"></canvas>
-      </div>
     </div>
 
     <!-- ═══ CLIMA ═══ -->
@@ -1835,6 +1720,124 @@ if (window.top !== window.self) { document.documentElement.style.display = 'none
           <div style="font-size:13px;color:var(--text2);font-weight:600;margin:12px 0 6px">⚠️ Animales con GDP bajo</div>
           <div id="gdp-bajo-lista" style="max-height:180px;overflow-y:auto"></div>
         </div>
+      </div>
+
+      <div style="margin-top:16px"></div>
+      <!-- ── MODO TROPA ── -->
+      <div class="card" style="margin-bottom:16px;border-left:3px solid var(--blue)">
+        <div class="card-title">🐄 Modo Tropa — Manejo grupal por potrero</div>
+        <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px">
+          <div style="flex:1;min-width:200px">
+            <label class="form-label">Potrero / Lote</label>
+            <select id="tropa-potrero" class="form-control" onchange="document.getElementById('tropa-parcela').value='';cargarTropa()"><option value="">-- Seleccionar --</option></select>
+          </div>
+          <div style="min-width:170px;display:none" id="tropa-parcela-wrap"><label class="form-label">Parcela</label><select id="tropa-parcela" class="form-control" onchange="cargarTropa()"><option value="">Todo el potrero</option></select></div>
+          <div style="min-width:170px"><label class="form-label">Categoría</label><select id="tropa-cat" class="form-control" onchange="cargarTropa()"><option value="">Todas</option></select></div>
+          <span class="sx-leyenda"><span><i style="border-color:#3498db"></i>Macho</span><span><i style="border-color:#e84393"></i>Hembra</span></span>
+          <div style="font-size:13px;color:var(--text3)" id="tropa-count-info"></div>
+        </div>
+        <div id="tropa-lista-box" style="display:none">
+          <div class="tbl-wrap" style="max-height:260px;overflow-y:auto">
+            <table>
+              <thead><tr><th style="width:36px"><input type="checkbox" id="tropa-check-all" checked onchange="toggleTropaAll(this)"></th><th>RP</th><th>Categoría</th><th>Peso actual</th></tr></thead>
+              <tbody id="tropa-tbody"></tbody>
+            </table>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px">
+            <div style="background:var(--bg3);border-radius:8px;padding:12px">
+              <div style="font-weight:700;font-size:14px;margin-bottom:8px">📍 Trasladar tropa a otro potrero</div>
+              <div class="form-group"><label class="form-label">Potrero destino</label><select id="tropa-destino" class="form-control" onchange="tropaParcelasDestino()"><option value="">-- Seleccionar --</option></select></div>
+              <div class="form-group" id="tropa-destino-parcela-wrap" style="display:none"><label class="form-label">Parcela destino (opcional)</label><select id="tropa-destino-parcela" class="form-control"><option value="">Sin parcela</option></select></div>
+              <div class="form-row">
+                <div class="form-group"><label class="form-label">Fecha</label><input type="date" id="tropa-traslado-fecha" class="form-control"></div>
+                <div class="form-group"><label class="form-label">Motivo</label><input type="text" id="tropa-traslado-motivo" class="form-control" placeholder="Rotación, pastura, etc."></div>
+              </div>
+              <button class="btn-primary" style="width:100%" onclick="ejecutarTrasladoTropa()">📍 Trasladar seleccionados</button>
+            </div>
+            <div style="background:var(--bg3);border-radius:8px;padding:12px">
+              <div style="font-weight:700;font-size:14px;margin-bottom:8px">⚖️ Registrar pesada grupal</div>
+              <div class="form-row">
+                <div class="form-group"><label class="form-label">Fecha</label><input type="date" id="tropa-pesada-fecha" class="form-control"></div>
+                <div class="form-group"><label class="form-label">Operador</label><input type="text" id="tropa-pesada-operador" class="form-control" placeholder="Nombre"></div>
+              </div>
+              <div class="form-group"><label class="form-label">Peso promedio de la tropa (kg) — ajustable por animal en la tabla</label><input type="number" id="tropa-pesada-promedio" class="form-control" placeholder="380" oninput="aplicarPesoPromedioTropa(this.value)"></div>
+              <button class="btn-primary" style="width:100%" onclick="ejecutarPesadaTropa()">⚖️ Registrar pesada de la tropa</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- ══ CONVERSIÓN ALIMENTICIA ══ -->
+      <div class="card" id="page-conv-alim" style="margin-top:16px;border-left:3px solid var(--blue)">
+        <div class="card-title">📊 Conversión Alimenticia</div>
+        <div class="tabs" style="margin-bottom:12px">
+          <div class="tab active" onclick="switchTab('conv-alim','conv-lote')">Por lote/potrero</div>
+          <div class="tab" onclick="switchTab('conv-alim','conv-animal')">Por animal (RP)</div>
+        </div>
+
+        <div class="tab-content active">
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Lote / Potrero</label><select id="ca-lote-potrero" class="form-control"><option value="">-- Elegir --</option></select></div>
+            <div class="form-group"><label class="form-label">Desde</label><input type="date" id="ca-lote-desde" class="form-control"></div>
+            <div class="form-group"><label class="form-label">Hasta</label><input type="date" id="ca-lote-hasta" class="form-control"></div>
+          </div>
+          <button class="btn-primary" onclick="calcularConversionLote()">⚙️ Calcular conversión del lote</button>
+          <div id="ca-lote-resultado" style="margin-top:12px"></div>
+        </div>
+
+        <div class="tab-content">
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">RP del animal</label><input type="text" id="ca-rp" class="form-control" placeholder="1001"></div>
+            <div class="form-group"><label class="form-label">Desde (opcional, si no se toma la 1ª pesada)</label><input type="date" id="ca-animal-desde" class="form-control"></div>
+            <div class="form-group"><label class="form-label">Hasta (opcional, si no se toma la última pesada)</label><input type="date" id="ca-animal-hasta" class="form-control"></div>
+          </div>
+          <button class="btn-primary" onclick="calcularConversionAnimal()">⚙️ Calcular conversión del animal</button>
+          <div id="ca-animal-resultado" style="margin-top:12px"></div>
+        </div>
+      </div>
+
+      <!-- ══ RENDIMIENTO GDP ══ -->
+      <div class="card" style="margin-top:16px;border-left:3px solid var(--green)">
+        <div class="card-title">📈 Rendimiento de Ganancia de Peso (GDP)</div>
+
+        <h3 style="margin:4px 0 8px;font-size:14px">🎯 Objetivos de GDP por lote</h3>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Lote / Potrero</label><select id="gdp-obj-potrero" class="form-control"></select></div>
+          <div class="form-group"><label class="form-label">Objetivo (kg/día)</label><input type="number" id="gdp-obj-valor" class="form-control" step="0.05" value="1.0"></div>
+          <div class="form-group" style="align-self:flex-end"><button class="btn-secondary" onclick="guardarObjetivoGDP()">💾 Guardar objetivo</button></div>
+        </div>
+        <div class="tbl-wrap" style="margin-bottom:20px">
+          <table><thead><tr><th>Lote / Potrero</th><th>Objetivo</th><th>GDP real (30 días)</th><th>Estado</th><th></th></tr></thead>
+          <tbody id="gdp-objetivos-tbody"></tbody></table>
+        </div>
+
+        <h3 style="margin:4px 0 8px;font-size:14px">🏆 Ranking de potreros por GDP (últimos 90 días)</h3>
+        <div class="form-row" style="margin-bottom:4px">
+          <div class="form-group" style="max-width:200px"><label class="form-label">Ventana</label>
+            <select id="gdp-rank-dias" class="form-control" onchange="renderRankingGDP()">
+              <option value="30">Últimos 30 días</option>
+              <option value="90" selected>Últimos 90 días</option>
+              <option value="365">Último año</option>
+            </select>
+          </div>
+        </div>
+        <div id="gdp-ranking" style="margin-bottom:20px"></div>
+
+        <h3 style="margin:4px 0 8px;font-size:14px">📉 Tendencia de GDP</h3>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Ver</label>
+            <select id="gdp-trend-tipo" class="form-control" onchange="renderTendenciaGDP()">
+              <option value="rodeo">Todo el rodeo (promedio mensual)</option>
+              <option value="potrero">Por potrero</option>
+              <option value="rp">Por animal (RP)</option>
+            </select>
+          </div>
+          <div class="form-group" id="gdp-trend-potrero-wrap" style="display:none"><label class="form-label">Potrero</label><select id="gdp-trend-potrero" class="form-control" onchange="renderTendenciaGDP()"></select></div>
+          <div class="form-group" id="gdp-trend-rp-wrap" style="display:none"><label class="form-label">RP</label><input type="text" id="gdp-trend-rp" class="form-control" oninput="renderTendenciaGDP()" placeholder="1001"></div>
+        </div>
+        <canvas id="chart-gdp-tendencia" width="700" height="220" style="display:block;width:100%;max-width:700px;margin-top:8px"></canvas>
       </div>
     </div>
 
@@ -16977,7 +16980,7 @@ function initBaston() {
 
 // ─── VERSIÓN DE LA APP + AVISO DE VERSIÓN NUEVA ───
 // Cambiar este valor en cada publicación: los dispositivos con una copia vieja (tablet, celular, app instalada) lo detectan y ofrecen actualizar.
-const RF_VERSION = '2026-12-17.1';
+const RF_VERSION = '2026-12-17.2';
 console.log('RodeoFlow versión', RF_VERSION);
 let _rfUltimaBusqueda = 0;
 async function rfBuscarActualizacion(){
