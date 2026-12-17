@@ -13424,7 +13424,7 @@ function parcelasGuardar(){
   const ids=new Set(p.parcelas.map(q=>q.id));
   DB.animales.forEach(an=>{ if(an.potrero===p.nombre&&an.parcela&&!ids.has(an.parcela)) an.parcela=''; });
   addHistorial('Potrero',`Parcelas de ${p.nombre}: ${p.parcelas.length}`,'','');
-  saveToStorage(); closeModal('modal-parcelas'); renderPotreros(); toast('Parcelas guardadas ✅','ok');
+  saveToStorage(); closeModal('modal-parcelas'); renderPotreros(); try{ if(typeof _mapaPotreros!=='undefined'&&_mapaPotreros) dibujarPotrerosGuardados(); }catch(e){} toast('Parcelas guardadas ✅','ok');
 }
 
 // ═══ MONITOREO DE AGUADAS ═══
@@ -17137,7 +17137,7 @@ function initBaston() {
 
 // ─── VERSIÓN DE LA APP + AVISO DE VERSIÓN NUEVA ───
 // Cambiar este valor en cada publicación: los dispositivos con una copia vieja (tablet, celular, app instalada) lo detectan y ofrecen actualizar.
-const RF_VERSION = '2026-12-17.18';
+const RF_VERSION = '2026-12-17.19';
 console.log('RodeoFlow versión', RF_VERSION);
 let _rfUltimaBusqueda = 0;
 async function rfBuscarActualizacion(){
