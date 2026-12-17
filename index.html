@@ -2376,7 +2376,7 @@ if (window.top !== window.self) { document.documentElement.style.display = 'none
       </div>
       <div class="tab-content active">
         <div class="card" style="margin-bottom:16px"><div class="card-title">🗺️ Animales por potrero y capacidad</div><canvas id="chart-potreros"></canvas></div>
-        <div class="card" id="card-chart-parcelas" style="margin-bottom:16px;display:none"><div class="card-title">🧩 Animales por parcela <span style="font-size:12px;font-weight:400;color:var(--text3)">· verde = en pastoreo o con animales · gris = descanso y vacía · naranja = animales sin parcela</span></div><canvas id="chart-parcelas"></canvas></div>
+        <div class="card" id="card-chart-parcelas" style="margin-bottom:16px;display:none"><div class="card-title">🧩 Animales por parcela <span style="font-size:12px;font-weight:400;color:var(--text3)">· verde = en pastoreo o con animales · gris = descanso y vacía · naranja = animales sin parcela</span></div><div id="chart-parcelas"></div></div>
         <div class="toolbar">
           <div class="toolbar-right">
             <button class="btn-secondary" title="Si algún conteo de animales por potrero se ve raro, esto lo reconstruye desde cero" onclick="recalcularTodosLosSaldosPotreros();renderPotreros();toast('Saldos por potrero recalculados ✅','ok')">🔧 Recalcular saldos</button>
@@ -6448,7 +6448,14 @@ function renderPotrerosChart(){
     if(sin) pi.push({ l: p.nombre + ' · sin parcela', v: sin, c: '#e8a020', t: String(sin) });
   });
   const cardP = document.getElementById('card-chart-parcelas');
-  if(cardP){ cardP.style.display = pi.length ? '' : 'none'; if(pi.length) rfBarrasH('chart-parcelas', pi, { vacio: 'Sin parcelas cargadas' }); }
+  if(cardP){ cardP.style.display = pi.length ? '' : 'none'; if(pi.length){
+    const mx = Math.max(...pi.map(x => x.v), 1), tot = pi.reduce((a, x) => a + x.v, 0);
+    document.getElementById('chart-parcelas').innerHTML = pi.map(x => `<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+      <div style="flex:0 0 38%;max-width:220px;font-size:14px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(x.l)}">${esc(x.l)}</div>
+      <div style="flex:1;background:var(--bg3);border-radius:8px;height:22px;overflow:hidden"><div style="width:${Math.max(x.v ? 3 : 0, Math.round(x.v / mx * 100))}%;height:100%;background:${x.c};border-radius:8px"></div></div>
+      <div style="flex:0 0 70px;text-align:right;font-size:16px;font-weight:800;font-family:'Courier New',monospace;color:var(--text)">${x.v} <span style="font-size:11px;font-weight:400;color:var(--text3)">cab.</span></div></div>`).join('')
+      + `<div style="font-size:12px;color:var(--text3);margin-top:4px">Total en parcelas y potreros con parcelas: <b style="color:var(--text)">${tot}</b> animales</div>`;
+  } }
 }
 function rsGrafico(d){
   const cp = Array(7).fill(0), vt = Array(7).fill(0), dia = f => { const x = new Date(String(f).slice(0, 10) + 'T12:00:00'); return isNaN(x) ? -1 : (x.getDay() + 6) % 7; };
@@ -17079,7 +17086,7 @@ function initBaston() {
 
 // ─── VERSIÓN DE LA APP + AVISO DE VERSIÓN NUEVA ───
 // Cambiar este valor en cada publicación: los dispositivos con una copia vieja (tablet, celular, app instalada) lo detectan y ofrecen actualizar.
-const RF_VERSION = '2026-12-17.7';
+const RF_VERSION = '2026-12-17.8';
 console.log('RodeoFlow versión', RF_VERSION);
 let _rfUltimaBusqueda = 0;
 async function rfBuscarActualizacion(){
