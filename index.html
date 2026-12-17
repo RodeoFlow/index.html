@@ -7247,7 +7247,7 @@ function ejecutarTrasladoTropa(){
     if(a){ a.potrero=destino; if(destParc) a.parcela=(/^\d+$/.test(destParc)?parseInt(destParc,10):destParc); else a.parcela=''; cambios++; }
   });
   const vaciadas=[]; const poDest=DB.potreros.find(x=>x.nombre===destino); const activada=destParc?rfParcelaAPastoreo(poDest,/^\d+$/.test(destParc)?parseInt(destParc,10):destParc):'';
-  [...new Set(origs.map(o=>o[0]))].forEach(pn=>{ const po=DB.potreros.find(x=>x.nombre===pn); vaciadas.push(...rfParcelasVaciasADescanso(po,origs.filter(o=>o[0]===pn).map(o=>o[1]))); });
+  [...new Set([origen,destino,...origs.map(o=>o[0])])].filter(Boolean).forEach(pn=>{ const po=DB.potreros.find(x=>x.nombre===pn); vaciadas.push(...rfParcelasReconciliar(po)); });
   DB.traslados.push({id:Date.now(),fecha,tipo:'Interno',rp:'',cant:cambios,origen,destino,guia:'',trans:'',rps,motivo});
   actualizarSaldosPotreros(origen, destino);
   addHistorial('Traslado',`Tropa (${cambios} animales): ${origen||'Sin potrero'} → ${destino}. ${motivo}`,rps.join(', '),'');
@@ -13270,6 +13270,7 @@ function parcelasBadge(p){
 }
 function abrirParcelas(id){
   const p=DB.potreros.find(x=>x.id===id); if(!p) return;
+  const _vac=rfParcelasReconciliar(p); if(_vac.length){ saveToStorage(); try{ renderPotreros(); }catch(e){} toast(`${_vac.join(', ')} estaba en pastoreo sin animales: pasó a descanso`,'info'); }
   _parcPot=id; _parcRot=[]; _parcTmp=JSON.parse(JSON.stringify(p.parcelas||[]));
   document.getElementById('parc-titulo').textContent='🧩 Parcelas — '+p.nombre+(p.ha?' ('+p.ha+' ha)':'');
   parcelasPintar(); openModal('modal-parcelas');
@@ -13351,6 +13352,14 @@ function parcelasPersistir(){
   return p;
 }
 // Una parcela en Pastoreo que se queda sin animales después de mudar el rodeo pasa sola a Descanso
+// Revisa TODAS las parcelas del potrero: las que están en Pastoreo y no tienen animales pasan a Descanso.
+// Solo si el potrero ya reparte sus animales por parcela (si no hay ninguno asignado, no se toca nada).
+function rfParcelasReconciliar(p){
+  if(!p||!p.parcelas||!p.parcelas.length) return [];
+  const usa=DB.animales.some(a=>a.activo&&a.potrero===p.nombre&&a.parcela!==''&&a.parcela!=null&&p.parcelas.some(q=>String(q.id)===String(a.parcela)));
+  if(!usa) return [];
+  return rfParcelasVaciasADescanso(p,p.parcelas.filter(q=>q.estado==='Pastoreo').map(q=>q.id));
+}
 function rfParcelasVaciasADescanso(p, ids){
   const nombres=[]; if(!p||!p.parcelas) return nombres;
   [...new Set((ids||[]).filter(x=>x!==''&&x!=null).map(String))].forEach(id=>{
@@ -13373,8 +13382,8 @@ function parcelasMover(){
   const p=parcelasPersistir(); if(!p) return;
   const dest=dv==='_none'?'':parseInt(dv,10), set=new Set(rps); let n=0; const orig=[];
   DB.animales.forEach(a=>{ if(a.activo&&a.potrero===p.nombre&&set.has(String(a.rp))){ orig.push(a.parcela); a.parcela=dest; n++; } });
-  const vaciadas=rfParcelasVaciasADescanso(p,orig.filter(x=>String(x)!==String(dest)));
   const activada=rfParcelaAPastoreo(p,dest);
+  const vaciadas=rfParcelasReconciliar(p);
   _parcTmp=JSON.parse(JSON.stringify(p.parcelas));
   const q=p.parcelas.find(x=>x.id===dest);
   addHistorial('Potrero',`${n} animal(es) movidos a ${q?q.nombre:'sin parcela'} en ${p.nombre}`,'','');
@@ -17108,7 +17117,7 @@ function initBaston() {
 
 // ─── VERSIÓN DE LA APP + AVISO DE VERSIÓN NUEVA ───
 // Cambiar este valor en cada publicación: los dispositivos con una copia vieja (tablet, celular, app instalada) lo detectan y ofrecen actualizar.
-const RF_VERSION = '2026-12-17.16';
+const RF_VERSION = '2026-12-17.17';
 console.log('RodeoFlow versión', RF_VERSION);
 let _rfUltimaBusqueda = 0;
 async function rfBuscarActualizacion(){
