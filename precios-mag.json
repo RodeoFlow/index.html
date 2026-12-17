@@ -90,5 +90,6 @@
     }
   },
   "indice_arrendamiento_novillo_kg_ha": 3903.274,
-  "ok": true
+  "ok": true,
+  "ultimo_intento_fallido": "2026-12-17T18:08:53.999Z"
 }
