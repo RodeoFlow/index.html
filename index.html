@@ -7246,14 +7246,15 @@ function ejecutarTrasladoTropa(){
     if(a&&a.parcela!==''&&a.parcela!=null) origs.push([a.potrero,a.parcela]);
     if(a){ a.potrero=destino; if(destParc) a.parcela=(/^\d+$/.test(destParc)?parseInt(destParc,10):destParc); else a.parcela=''; cambios++; }
   });
-  const vaciadas=[]; [...new Set(origs.map(o=>o[0]))].forEach(pn=>{ const po=DB.potreros.find(x=>x.nombre===pn); vaciadas.push(...rfParcelasVaciasADescanso(po,origs.filter(o=>o[0]===pn).map(o=>o[1]))); });
+  const vaciadas=[]; const poDest=DB.potreros.find(x=>x.nombre===destino); const activada=destParc?rfParcelaAPastoreo(poDest,/^\d+$/.test(destParc)?parseInt(destParc,10):destParc):'';
+  [...new Set(origs.map(o=>o[0]))].forEach(pn=>{ const po=DB.potreros.find(x=>x.nombre===pn); vaciadas.push(...rfParcelasVaciasADescanso(po,origs.filter(o=>o[0]===pn).map(o=>o[1]))); });
   DB.traslados.push({id:Date.now(),fecha,tipo:'Interno',rp:'',cant:cambios,origen,destino,guia:'',trans:'',rps,motivo});
   actualizarSaldosPotreros(origen, destino);
   addHistorial('Traslado',`Tropa (${cambios} animales): ${origen||'Sin potrero'} → ${destino}. ${motivo}`,rps.join(', '),'');
   renderAnimales(); updateKPIs(); renderTraslados();
   renderTropaPotreroSelect(); cargarTropa();
   saveToStorage();
-  toast(`Tropa trasladada: ${cambios} animal(es) → ${destino}`+(vaciadas.length?` · ${vaciadas.join(', ')} pasó a descanso`:''),'ok');
+  toast(`Tropa trasladada: ${cambios} animal(es) → ${destino}`+(activada?` · ${activada} pasó a pastoreo`:'')+(vaciadas.length?` · ${vaciadas.join(', ')} pasó a descanso`:''),'ok');
 }
 
 // ── Pesada grupal en Balanza ──
@@ -13358,6 +13359,13 @@ function rfParcelasVaciasADescanso(p, ids){
   });
   return nombres;
 }
+// La parcela que recibe animales pasa a Pastoreo (si estaba en descanso)
+function rfParcelaAPastoreo(p, id){
+  if(!p||!p.parcelas||id===''||id==null) return '';
+  const q=p.parcelas.find(x=>String(x.id)===String(id));
+  if(q&&q.estado!=='Pastoreo'&&animalesParcela(p,q)>0){ q.estado='Pastoreo'; q.desde=_hoyISO(); return q.nombre; }
+  return '';
+}
 function parcelasMover(){
   const dv=$v('parc-destino'); if(!dv){ toast('Elegí la parcela de destino','err'); return; }
   const rps=[...document.querySelectorAll('#parc-animales .pa-chk:checked')].map(c=>c.dataset.rp);
@@ -13366,11 +13374,12 @@ function parcelasMover(){
   const dest=dv==='_none'?'':parseInt(dv,10), set=new Set(rps); let n=0; const orig=[];
   DB.animales.forEach(a=>{ if(a.activo&&a.potrero===p.nombre&&set.has(String(a.rp))){ orig.push(a.parcela); a.parcela=dest; n++; } });
   const vaciadas=rfParcelasVaciasADescanso(p,orig.filter(x=>String(x)!==String(dest)));
+  const activada=rfParcelaAPastoreo(p,dest);
   _parcTmp=JSON.parse(JSON.stringify(p.parcelas));
   const q=p.parcelas.find(x=>x.id===dest);
   addHistorial('Potrero',`${n} animal(es) movidos a ${q?q.nombre:'sin parcela'} en ${p.nombre}`,'','');
   saveToStorage(); parcelasPintar(); renderPotreros(); try{ dibujarPotrerosGuardados(); }catch(e){}
-  toast(`${n} animal(es) movidos a ${q?esc(q.nombre):'sin parcela'} ✅`+(vaciadas.length?` · ${vaciadas.map(esc).join(', ')} pasó a descanso`:''),'ok');
+  toast(`${n} animal(es) movidos a ${q?esc(q.nombre):'sin parcela'} ✅`+(activada?` · ${esc(activada)} pasó a pastoreo`:'')+(vaciadas.length?` · ${vaciadas.map(esc).join(', ')} pasó a descanso`:''),'ok');
 }
 function parcelaDibujarEnMapa(){
   const p=parcelasPersistir(); if(!p) return;
@@ -17099,7 +17108,7 @@ function initBaston() {
 
 // ─── VERSIÓN DE LA APP + AVISO DE VERSIÓN NUEVA ───
 // Cambiar este valor en cada publicación: los dispositivos con una copia vieja (tablet, celular, app instalada) lo detectan y ofrecen actualizar.
-const RF_VERSION = '2026-12-17.15';
+const RF_VERSION = '2026-12-17.16';
 console.log('RodeoFlow versión', RF_VERSION);
 let _rfUltimaBusqueda = 0;
 async function rfBuscarActualizacion(){
