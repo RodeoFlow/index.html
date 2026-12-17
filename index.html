@@ -13306,14 +13306,34 @@ function parcelasPintar(){
   res.innerHTML=h;
   parcelasAnimalesPintar();
 }
+// Divide el polígono del potrero en N franjas de igual superficie (para que las parcelas se vean en el mapa)
+function rfDividirPoligono(poly,n){
+  const lat0=poly.reduce((a,q)=>a+q[0],0)/poly.length, k=Math.cos(lat0*Math.PI/180);
+  const P=poly.map(q=>[q[1]*k,q[0]]); // [x,y] planos
+  const xs=P.map(q=>q[0]), ys=P.map(q=>q[1]);
+  const ax=(Math.max(...xs)-Math.min(...xs))>=(Math.max(...ys)-Math.min(...ys))?0:1; // se corta a lo largo del lado más largo
+  const area=pts=>{ let a=0; for(let i=0;i<pts.length;i++){ const u=pts[i],v=pts[(i+1)%pts.length]; a+=u[0]*v[1]-v[0]*u[1]; } return Math.abs(a)/2; };
+  const clip=(pts,c,menor)=>{ const out=[]; const dentro=q=>menor?q[ax]<=c:q[ax]>=c;
+    for(let i=0;i<pts.length;i++){ const a=pts[i],b=pts[(i+1)%pts.length], da=dentro(a), db=dentro(b);
+      if(da) out.push(a);
+      if(da!==db){ const t=(c-a[ax])/(b[ax]-a[ax]); out.push([a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])]); } }
+    return out; };
+  const total=area(P), lo0=Math.min(...(ax?ys:xs)), hi0=Math.max(...(ax?ys:xs)), cortes=[lo0];
+  for(let i=1;i<n;i++){ let lo=lo0, hi=hi0; for(let it=0;it<50;it++){ const m=(lo+hi)/2; if(area(clip(P,m,true))<total*i/n) lo=m; else hi=m; } cortes.push((lo+hi)/2); }
+  cortes.push(hi0);
+  return Array.from({length:n},(_,i)=>{ let q=clip(P,cortes[i+1],true); if(i>0) q=clip(q,cortes[i],false); return q.map(v=>[v[1],v[0]/k]); });
+}
 function parcelasDividir(){
   parcelasLeer();
   const p=DB.potreros.find(x=>x.id===_parcPot); if(!p) return;
   const n=parseInt($v('parc-n'),10);
   if(!n||n<2||n>60){ toast('Elegí entre 2 y 60 parcelas','err'); return; }
-  if(_parcTmp.length && !confirm('Ya hay parcelas cargadas. ¿Reemplazarlas por una nueva división?')) return;
+  if(_parcTmp.length && !confirm('Ya hay parcelas cargadas (con lo que dibujaste en el mapa y los animales asignados a cada una). Si seguís se reemplazan por la nueva división y los animales quedan sin parcela. ¿Continuar?')) return;
   const ha=p.ha?Math.round(p.ha/n*100)/100:0, hoy=_hoyISO();
-  _parcTmp=Array.from({length:n},(_,i)=>({id:Date.now()+i,nombre:'Parcela '+(i+1),ha,estado:i===0?'Pastoreo':'Descanso',desde:hoy}));
+  const franjas=(p.poligono&&p.poligono.length>=3)?rfDividirPoligono(p.poligono,n):null;
+  _parcTmp=Array.from({length:n},(_,i)=>{ const pol=franjas&&franjas[i]&&franjas[i].length>=3?franjas[i]:null; const hh=pol?Math.round(calcularHectareas(pol)*100)/100:ha;
+    return {id:Date.now()+i,nombre:'Parcela '+(i+1),ha:hh,estado:i===0?'Pastoreo':'Descanso',desde:hoy,...(pol?{poligono:pol}:{})}; });
+  if(franjas) toast('Dividido en '+n+' franjas de igual superficie sobre el mapa del potrero','ok');
   if(!p.ha) toast('El potrero no tiene hectáreas cargadas: completalas en cada parcela','info');
   parcelasPintar();
 }
@@ -17117,7 +17137,7 @@ function initBaston() {
 
 // ─── VERSIÓN DE LA APP + AVISO DE VERSIÓN NUEVA ───
 // Cambiar este valor en cada publicación: los dispositivos con una copia vieja (tablet, celular, app instalada) lo detectan y ofrecen actualizar.
-const RF_VERSION = '2026-12-17.17';
+const RF_VERSION = '2026-12-17.18';
 console.log('RodeoFlow versión', RF_VERSION);
 let _rfUltimaBusqueda = 0;
 async function rfBuscarActualizacion(){
