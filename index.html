@@ -1243,6 +1243,7 @@ if (window.top !== window.self) { document.documentElement.style.display = 'none
       </div>
       <!-- Gráficos del rodeo -->
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-bottom:16px"><div class="card"><div class="card-title">🗺️ Animales por potrero</div><canvas id="chart-dash-potreros"></canvas></div><div class="card"><div class="card-title">♂♀ Machos y hembras</div><canvas id="chart-dash-sexo"></canvas></div><div class="card"><div class="card-title">⚖️ Peso promedio por categoría</div><canvas id="chart-dash-peso"></canvas></div></div>
+      <div class="card" id="dash-parcelas-card" style="display:none;margin-bottom:16px;border-left:3px solid var(--green)"><div class="card-title">🧩 Parcelas en pastoreo</div><div id="dash-parcelas"></div></div>
       <!-- Prices mini + category chart + activity -->
       <div class="dash-grid">
         <div class="card dash-wide">
@@ -6207,7 +6208,19 @@ function renderAll() {
 }
 
 // ─── DASHBOARD ───
+function rfRenderDashParcelas(){
+  const card=document.getElementById('dash-parcelas-card'), box=document.getElementById('dash-parcelas'); if(!card||!box) return;
+  const filas=[];
+  (DB.potreros||[]).forEach(p=>{
+    const ps=p.parcelas||[]; if(!ps.length) return;
+    const act=ps.filter(q=>q.estado==='Pastoreo'); if(!act.length) return;
+    const chips=act.map(q=>{ const d=_parcDias(q.desde); return `<span style="display:inline-flex;align-items:center;gap:6px;background:#2ecc71;color:#fff;font-weight:700;border-radius:8px;padding:4px 10px;font-size:13px">${esc(q.nombre)} · ${animalesParcela(p,q)} 🐄${d!==''?` · ${d} d`:''}</span>`; }).join(' ');
+    filas.push(`<div style="margin-bottom:10px"><div style="font-size:13px;color:var(--text2);margin-bottom:5px"><b style="color:var(--text)">${esc(p.nombre)}</b> · ${act.length} de ${ps.length} parcelas</div><div style="display:flex;flex-wrap:wrap;gap:6px">${chips}</div></div>`);
+  });
+  card.style.display=filas.length?'':'none'; box.innerHTML=filas.join('');
+}
 function renderDashboard() {
+  try{ rfRenderDashParcelas(); }catch(e){ console.warn('Parcelas dashboard:',e); }
   setTimeout(function(){ try{ renderDashCharts(); }catch(e){ console.warn('Gráfico:',e); } },0);
   renderPrimerosPasos(); renderDemoPill();
   updateKPIs();
@@ -17137,7 +17150,7 @@ function initBaston() {
 
 // ─── VERSIÓN DE LA APP + AVISO DE VERSIÓN NUEVA ───
 // Cambiar este valor en cada publicación: los dispositivos con una copia vieja (tablet, celular, app instalada) lo detectan y ofrecen actualizar.
-const RF_VERSION = '2026-12-17.19';
+const RF_VERSION = '2026-12-17.20';
 console.log('RodeoFlow versión', RF_VERSION);
 let _rfUltimaBusqueda = 0;
 async function rfBuscarActualizacion(){
