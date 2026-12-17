@@ -1619,8 +1619,9 @@ if (window.top !== window.self) { document.documentElement.style.display = 'none
         <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px">
           <div style="flex:1;min-width:200px">
             <label class="form-label">Potrero / Lote</label>
-            <select id="tropa-potrero" class="form-control" onchange="cargarTropa()"><option value="">-- Seleccionar --</option></select>
+            <select id="tropa-potrero" class="form-control" onchange="document.getElementById('tropa-parcela').value='';cargarTropa()"><option value="">-- Seleccionar --</option></select>
           </div>
+          <div style="min-width:170px;display:none" id="tropa-parcela-wrap"><label class="form-label">Parcela</label><select id="tropa-parcela" class="form-control" onchange="cargarTropa()"><option value="">Todo el potrero</option></select></div>
           <div style="min-width:170px"><label class="form-label">Categoría</label><select id="tropa-cat" class="form-control" onchange="cargarTropa()"><option value="">Todas</option></select></div>
           <span class="sx-leyenda"><span><i style="border-color:#3498db"></i>Macho</span><span><i style="border-color:#e84393"></i>Hembra</span></span>
           <div style="font-size:13px;color:var(--text3)" id="tropa-count-info"></div>
@@ -1636,7 +1637,8 @@ if (window.top !== window.self) { document.documentElement.style.display = 'none
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px">
             <div style="background:var(--bg3);border-radius:8px;padding:12px">
               <div style="font-weight:700;font-size:14px;margin-bottom:8px">📍 Trasladar tropa a otro potrero</div>
-              <div class="form-group"><label class="form-label">Potrero destino</label><select id="tropa-destino" class="form-control"><option value="">-- Seleccionar --</option></select></div>
+              <div class="form-group"><label class="form-label">Potrero destino</label><select id="tropa-destino" class="form-control" onchange="tropaParcelasDestino()"><option value="">-- Seleccionar --</option></select></div>
+              <div class="form-group" id="tropa-destino-parcela-wrap" style="display:none"><label class="form-label">Parcela destino (opcional)</label><select id="tropa-destino-parcela" class="form-control"><option value="">Sin parcela</option></select></div>
               <div class="form-row">
                 <div class="form-group"><label class="form-label">Fecha</label><input type="date" id="tropa-traslado-fecha" class="form-control"></div>
                 <div class="form-group"><label class="form-label">Motivo</label><input type="text" id="tropa-traslado-motivo" class="form-control" placeholder="Rotación, pastura, etc."></div>
@@ -7105,6 +7107,15 @@ function renderTropaPotreroSelect(){
   const df=document.getElementById('diario-fecha'); if(df&&!df.value)df.value=hoy;
   document.getElementById('tropa-lista-box').style.display='none';
   document.getElementById('tropa-count-info').textContent='';
+  tropaParcelasDestino();
+}
+
+// ── Parcelas del potrero destino (traslado grupal) ──
+function tropaParcelasDestino(){
+  const w=document.getElementById('tropa-destino-parcela-wrap'), sel=document.getElementById('tropa-destino-parcela'); if(!w||!sel) return;
+  const pot=DB.potreros.find(x=>x.nombre===$v('tropa-destino')), ps=(pot&&pot.parcelas)||[];
+  sel.innerHTML='<option value="">Sin parcela</option>'+ps.map(q=>`<option value="${esc(String(q.id))}">${esc(q.nombre)}${q.estado==='Pastoreo'?' (en pastoreo)':''}</option>`).join('');
+  w.style.display=ps.length?'':'none';
 }
 
 // ── Cargar animales activos del potrero seleccionado ──
@@ -7115,16 +7126,30 @@ function cargarTropa(){
   const info=document.getElementById('tropa-count-info');
   if(!pot){ box.style.display='none'; info.textContent=''; return; }
   const sinPot=pot==='__sin__';
-  const delPotrero=DB.animales.filter(a=>a.activo&&(sinPot?!a.potrero:a.potrero===pot));
+  let delPotrero=DB.animales.filter(a=>a.activo&&(sinPot?!a.potrero:a.potrero===pot));
+  // Parcelas del potrero (manejo grupal por parcela)
+  const potObj=sinPot?null:DB.potreros.find(x=>x.nombre===pot);
+  const parcs=(potObj&&potObj.parcelas)||[];
+  const wrapP=document.getElementById('tropa-parcela-wrap'), selP=document.getElementById('tropa-parcela');
+  if(wrapP&&selP){
+    let pv=selP.value; if(pv&&pv!=='_none'&&!parcs.some(q=>String(q.id)===pv)) pv='';
+    const nSinP=delPotrero.filter(a=>!a.parcela||!parcs.some(q=>String(q.id)===String(a.parcela))).length;
+    selP.innerHTML='<option value="">Todo el potrero</option>'+parcs.map(q=>`<option value="${esc(String(q.id))}"${String(q.id)===pv?' selected':''}>${esc(q.nombre)} (${delPotrero.filter(a=>String(a.parcela)===String(q.id)).length})</option>`).join('')+(parcs.length?`<option value="_none"${pv==='_none'?' selected':''}>Sin parcela (${nSinP})</option>`:'');
+    selP.value=pv; wrapP.style.display=parcs.length?'':'none';
+    if(pv==='_none') delPotrero=delPotrero.filter(a=>!a.parcela||!parcs.some(q=>String(q.id)===String(a.parcela)));
+    else if(pv) delPotrero=delPotrero.filter(a=>String(a.parcela)===pv);
+  }
   // Filtro por categoría: sirve para separar, por ejemplo, Destete Macho de Destete Hembra
   const selCat=document.getElementById('tropa-cat'); let catSel=selCat?selCat.value:'';
   const catsDisp=[...new Set(delPotrero.map(a=>a.categoria).filter(Boolean))].sort();
-  if(!catsDisp.includes(catSel)) catSel='';
-  if(selCat) selCat.innerHTML='<option value="">Todas</option>'+catsDisp.map(c=>`<option${c===catSel?' selected':''}>${esc(c)}</option>`).join('');
-  const animales=catSel?delPotrero.filter(a=>a.categoria===catSel):delPotrero;
+  const hayInv=catsDisp.some(c=>/^Invernada/i.test(c));
+  if(catSel!=='__inv__'&&!catsDisp.includes(catSel)) catSel='';
+  if(catSel==='__inv__'&&!hayInv) catSel='';
+  if(selCat) selCat.innerHTML='<option value="">Todas</option>'+(hayInv?`<option value="__inv__"${catSel==='__inv__'?' selected':''}>Invernada (todas)</option>`:'')+catsDisp.map(c=>`<option${c===catSel?' selected':''}>${esc(c)}</option>`).join('');
+  const animales=catSel==='__inv__'?delPotrero.filter(a=>/^Invernada/i.test(a.categoria||'')):(catSel?delPotrero.filter(a=>a.categoria===catSel):delPotrero);
   if(!animales.length){
     box.style.display='none';
-    info.textContent='No hay animales activos en este potrero.';
+    info.textContent='No hay animales activos con ese filtro.';
     return;
   }
   tbody.innerHTML=animales.map(a=>`<tr>
@@ -7133,7 +7158,9 @@ function cargarTropa(){
     <td><span class="badge badge-white ${claseSexo(a)}">${esc(a.categoria)}</span></td>
     <td class="td-mono"><input type="number" class="form-control tropa-peso-input" data-rp="${esc(a.rp)}" value="${a.peso||''}" style="width:90px;padding:4px 8px"></td>
   </tr>`).join('');
-  info.textContent=sinPot?`${animales.length} animal(es) sin potrero asignado`:`${animales.length} animal(es) en el potrero "${pot}"`;
+  const pvTxt=(document.getElementById('tropa-parcela')||{}).value;
+  const pNom=pvTxt&&pvTxt!=='_none'?((parcs.find(q=>String(q.id)===pvTxt)||{}).nombre||''):'';
+  info.textContent=sinPot?`${animales.length} animal(es) sin potrero asignado`:`${animales.length} animal(es) en el potrero "${pot}"`+(pNom?` · parcela "${pNom}"`:(pvTxt==='_none'?' · sin parcela':''));
   box.style.display='block';
   document.getElementById('tropa-check-all').checked=true;
 }
@@ -7159,10 +7186,11 @@ function ejecutarTrasladoTropa(){
   if(!destino){toast('Elegí el potrero destino','err');return;}
   const fecha=$v('tropa-traslado-fecha')||new Date().toISOString().split('T')[0];
   const motivo=$v('tropa-traslado-motivo')||'Movimiento de tropa';
+  const destParc=($v('tropa-destino-parcela')||'');
   let cambios=0;
   rps.forEach(rp=>{
     const a=DB.animales.find(x=>x.rp===rp);
-    if(a){ a.potrero=destino; cambios++; }
+    if(a){ a.potrero=destino; if(destParc) a.parcela=destParc; else delete a.parcela; cambios++; }
   });
   DB.traslados.push({id:Date.now(),fecha,tipo:'Interno',rp:'',cant:cambios,origen,destino,guia:'',trans:'',rps,motivo});
   actualizarSaldosPotreros(origen, destino);
@@ -16949,7 +16977,7 @@ function initBaston() {
 
 // ─── VERSIÓN DE LA APP + AVISO DE VERSIÓN NUEVA ───
 // Cambiar este valor en cada publicación: los dispositivos con una copia vieja (tablet, celular, app instalada) lo detectan y ofrecen actualizar.
-const RF_VERSION = '2026-12-16.2';
+const RF_VERSION = '2026-12-17.1';
 console.log('RodeoFlow versión', RF_VERSION);
 let _rfUltimaBusqueda = 0;
 async function rfBuscarActualizacion(){
