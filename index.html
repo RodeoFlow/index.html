@@ -1595,6 +1595,31 @@ if (window.top !== window.self) { document.documentElement.style.display = 'none
           </div>
         </div>
       </div>
+      <!-- ── PESADA GRUPAL ── -->
+      <div class="card" style="margin-top:16px;border-left:3px solid var(--green)">
+        <div class="card-title">⚖️ Pesada grupal</div>
+        <div style="font-size:13px;color:var(--text3);margin-bottom:10px">Elegí el potrero (y la parcela o categoría), cargá el peso de cada animal o un promedio para todos, y registrá todo junto.</div>
+        <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px">
+          <div style="flex:1;min-width:180px"><label class="form-label">Potrero / Lote</label><select id="pg-potrero" class="form-control" onchange="document.getElementById('pg-parcela').value='';pgCargar()"><option value="">-- Seleccionar --</option></select></div>
+          <div style="min-width:160px;display:none" id="pg-parcela-wrap"><label class="form-label">Parcela</label><select id="pg-parcela" class="form-control" onchange="pgCargar()"><option value="">Todo el potrero</option></select></div>
+          <div style="min-width:160px"><label class="form-label">Categoría</label><select id="pg-cat" class="form-control" onchange="pgCargar()"><option value="">Todas</option></select></div>
+          <div style="font-size:13px;color:var(--text3)" id="pg-info"></div>
+        </div>
+        <div id="pg-box" style="display:none">
+          <div class="tbl-wrap" style="max-height:300px;overflow-y:auto">
+            <table>
+              <thead><tr><th style="width:36px"><input type="checkbox" id="pg-check-all" checked onchange="document.querySelectorAll('.pg-check').forEach(c=>c.checked=this.checked)"></th><th>RP</th><th>Categoría</th><th>Último peso</th><th>Peso nuevo (kg)</th></tr></thead>
+              <tbody id="pg-tbody"></tbody>
+            </table>
+          </div>
+          <div class="form-row" style="margin-top:10px">
+            <div class="form-group"><label class="form-label">Peso promedio para todos (kg)</label><input type="number" id="pg-prom" class="form-control" placeholder="Opcional" oninput="pgAplicarProm(this.value)"></div>
+            <div class="form-group"><label class="form-label">Fecha</label><input type="date" id="pg-fecha" class="form-control"></div>
+            <div class="form-group"><label class="form-label">Operador</label><input type="text" id="pg-operador" class="form-control" placeholder="Quién pesó"></div>
+          </div>
+          <button class="btn-primary" style="width:100%" onclick="pgGuardar()">⚖️ Registrar pesada grupal</button>
+        </div>
+      </div>
       <div class="card" style="margin-top:16px">
         <div class="card-title">📥 Importar sesión de balanza (Tru-Test / Gallagher)</div>
         <div style="font-size:13px;color:var(--text3);margin-bottom:8px">Subí el CSV o Excel que exporta el indicador. Cada fila se asigna al animal por EID (RFID) o por VID/RP y se guarda como pesada. Los animales que no estén en tu rodeo se informan para darlos de alta con <b>Importar animales</b>.</div>
@@ -5667,7 +5692,7 @@ function showPage(id) {
   if(id === 'insumos') { renderInsumosCatalogo(); renderInsumosMovForm(); renderAlertasInsumos(); }
   if(id === 'transporte') { renderTransportistas(); renderViajes(); }
   if(id === 'clientes') renderClientes();
-  if(id === 'scanner') renderTropaPotreroSelect();
+  if(id === 'scanner') { pgPoblar(); }
   if(id === 'campo') { renderTropaPotreroSelect(); renderDiario(); renderGDPResumen(); }
   if(id === 'clima') { renderLluvias(); actualizarClima(); }
   if(id === 'potreros') { try{ renderPotrerosChart(); }catch(e){ console.warn('Gráfico:', e); } }
@@ -7209,6 +7234,61 @@ function ejecutarTrasladoTropa(){
   renderTropaPotreroSelect(); cargarTropa();
   saveToStorage();
   toast(`Tropa trasladada: ${cambios} animal(es) → ${destino}`,'ok');
+}
+
+// ── Pesada grupal en Balanza ──
+function pgPoblar(){
+  const sel=document.getElementById('pg-potrero'); if(!sel) return;
+  const cur=sel.value, nSin=DB.animales.filter(a=>a.activo&&!a.potrero).length;
+  sel.innerHTML='<option value="">-- Seleccionar --</option>'+(nSin?`<option value="__sin__">Sin potrero asignado (${nSin})</option>`:'')+DB.potreros.map(p=>`<option>${esc(p.nombre)}</option>`).join('');
+  sel.value=cur;
+  const f=document.getElementById('pg-fecha'); if(f&&!f.value) f.value=new Date().toISOString().split('T')[0];
+  pgCargar();
+}
+function pgCargar(){
+  const pot=$v('pg-potrero'), box=document.getElementById('pg-box'), info=document.getElementById('pg-info'); if(!box) return;
+  if(!pot){ box.style.display='none'; info.textContent=''; return; }
+  const sinPot=pot==='__sin__';
+  let lista=DB.animales.filter(a=>a.activo&&(sinPot?!a.potrero:a.potrero===pot));
+  const po=sinPot?null:DB.potreros.find(x=>x.nombre===pot), parcs=(po&&po.parcelas)||[];
+  const wrap=document.getElementById('pg-parcela-wrap'), selP=document.getElementById('pg-parcela');
+  let pv=selP.value; if(pv&&pv!=='_none'&&!parcs.some(q=>String(q.id)===pv)) pv='';
+  const enP=a=>parcs.some(q=>String(q.id)===String(a.parcela));
+  selP.innerHTML='<option value="">Todo el potrero</option>'+parcs.map(q=>`<option value="${esc(String(q.id))}"${String(q.id)===pv?' selected':''}>${esc(q.nombre)} (${lista.filter(a=>String(a.parcela)===String(q.id)).length})</option>`).join('')+(parcs.length?`<option value="_none"${pv==='_none'?' selected':''}>Sin parcela (${lista.filter(a=>!enP(a)).length})</option>`:'');
+  selP.value=pv; wrap.style.display=parcs.length?'':'none';
+  if(pv==='_none') lista=lista.filter(a=>!enP(a)); else if(pv) lista=lista.filter(a=>String(a.parcela)===pv);
+  const selC=document.getElementById('pg-cat'); let cs=selC.value;
+  const cats=[...new Set(lista.map(a=>a.categoria).filter(Boolean))].sort(), hayInv=cats.some(c=>/^Invernada/i.test(c));
+  if(cs!=='__inv__'&&!cats.includes(cs)) cs=''; if(cs==='__inv__'&&!hayInv) cs='';
+  selC.innerHTML='<option value="">Todas</option>'+(hayInv?`<option value="__inv__"${cs==='__inv__'?' selected':''}>Invernada (todas)</option>`:'')+cats.map(c=>`<option${c===cs?' selected':''}>${esc(c)}</option>`).join('');
+  if(cs==='__inv__') lista=lista.filter(a=>/^Invernada/i.test(a.categoria||'')); else if(cs) lista=lista.filter(a=>a.categoria===cs);
+  if(!lista.length){ box.style.display='none'; info.textContent='No hay animales activos con ese filtro.'; return; }
+  document.getElementById('pg-tbody').innerHTML=lista.map(a=>`<tr>
+    <td><input type="checkbox" class="pg-check" data-rp="${esc(a.rp)}" checked></td>
+    <td class="td-mono">${esc(a.rp)}</td>
+    <td><span class="badge badge-white ${claseSexo(a)}">${esc(a.categoria)}</span></td>
+    <td class="td-mono">${a.peso?esc(a.peso)+' kg':'--'}</td>
+    <td><input type="number" class="form-control pg-peso" data-rp="${esc(a.rp)}" placeholder="kg" style="width:100px;padding:4px 8px"></td></tr>`).join('');
+  info.textContent=`${lista.length} animal(es)`; box.style.display='block';
+  document.getElementById('pg-check-all').checked=true; document.getElementById('pg-prom').value='';
+}
+function pgAplicarProm(v){ const n=parseFloat(v); document.querySelectorAll('.pg-peso').forEach(i=>i.value=n>0?n:''); }
+function pgGuardar(){
+  const fecha=$v('pg-fecha')||new Date().toISOString().split('T')[0], operador=$v('pg-operador')||'';
+  const pot=$v('pg-potrero')==='__sin__'?'':$v('pg-potrero');
+  let n=0, alertas=0, sinPeso=0; const rps=[];
+  document.querySelectorAll('.pg-check:checked').forEach(c=>{
+    const rp=c.dataset.rp, peso=parseFloat(document.querySelector(`.pg-peso[data-rp="${rp}"]`)?.value);
+    if(!(peso>0)){ sinPeso++; return; }
+    const a=DB.animales.find(x=>x.rp===rp); if(!a) return;
+    if(evaluarPesoAnormal(a,peso).anormal) alertas++;
+    DB.pesadas.push({id:Date.now()+Math.random(),rp,rfid:a.rfid||'',peso,fecha,potrero:pot,operador});
+    a.peso=peso; (a.pesoHistorico=a.pesoHistorico||[]).push({fecha,kg:peso}); rps.push(rp); n++;
+  });
+  if(!n){ toast('Cargá el peso de al menos un animal tildado','err'); return; }
+  addHistorial('Pesada',`Pesada grupal en ${pot||'sin potrero'}: ${n} animales`,rps.join(', '),operador);
+  renderAnimales(); renderPesadas(); updateKPIs(); saveToStorage(); pgCargar();
+  toast(`Pesada grupal registrada: ${n} animal(es)`+(sinPeso?` · ${sinPeso} sin peso quedaron afuera`:'')+(alertas?` · ⚠️ ${alertas} con peso atípico`:''), alertas?'warn':'ok');
 }
 
 // ── Pesada grupal de la tropa ──
@@ -16988,7 +17068,7 @@ function initBaston() {
 
 // ─── VERSIÓN DE LA APP + AVISO DE VERSIÓN NUEVA ───
 // Cambiar este valor en cada publicación: los dispositivos con una copia vieja (tablet, celular, app instalada) lo detectan y ofrecen actualizar.
-const RF_VERSION = '2026-12-17.4';
+const RF_VERSION = '2026-12-17.5';
 console.log('RodeoFlow versión', RF_VERSION);
 let _rfUltimaBusqueda = 0;
 async function rfBuscarActualizacion(){
