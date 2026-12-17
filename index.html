@@ -1613,27 +1613,6 @@ if (window.top !== window.self) { document.documentElement.style.display = 'none
         </div>
       </div>
 
-      <!-- ══ CONSUMO EN ENCIERRE ══ -->
-      <div class="card" style="margin-top:16px;border-left:3px solid var(--amber)">
-        <div class="card-title" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
-          <span>🏚️ Consumo en Encierre</span>
-          <button class="btn-primary" onclick="openModal('modal-encierre');openModalEncierre()">＋ Registrar consumo</button>
-        </div>
-        <div id="encierre-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:14px"></div>
-        <div class="tbl-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Fecha</th><th>Lote / Potrero</th><th>Animales</th><th>Días</th>
-                <th>Ración seca kg/cab</th><th>Silaje kg/cab</th><th>Balanceado kg/cab</th>
-                <th>Total ración kg</th><th>Costo $/cab</th><th>Obs</th><th></th>
-              </tr>
-            </thead>
-            <tbody id="encierres-tbody"></tbody>
-          </table>
-        </div>
-      </div>
-
     </div>
 
     <!-- ═══ CLIMA ═══ -->
@@ -1765,6 +1744,28 @@ if (window.top !== window.self) { document.documentElement.style.display = 'none
               <button class="btn-primary" style="width:100%" onclick="ejecutarPesadaTropa()">⚖️ Registrar pesada de la tropa</button>
             </div>
           </div>
+        </div>
+      </div>
+
+
+      <!-- ══ CONSUMO EN ENCIERRE ══ -->
+      <div class="card" style="margin-top:16px;border-left:3px solid var(--amber)">
+        <div class="card-title" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+          <span>🏚️ Consumo en Encierre</span>
+          <button class="btn-primary" onclick="openModal('modal-encierre');openModalEncierre()">＋ Registrar consumo</button>
+        </div>
+        <div id="encierre-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:14px"></div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th><th>Lote / Potrero</th><th>Animales</th><th>Días</th>
+                <th>Ración seca kg/cab</th><th>Silaje kg/cab</th><th>Balanceado kg/cab</th>
+                <th>Total ración kg</th><th>Costo $/cab</th><th>Obs</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="encierres-tbody"></tbody>
+          </table>
         </div>
       </div>
 
@@ -16980,7 +16981,7 @@ function initBaston() {
 
 // ─── VERSIÓN DE LA APP + AVISO DE VERSIÓN NUEVA ───
 // Cambiar este valor en cada publicación: los dispositivos con una copia vieja (tablet, celular, app instalada) lo detectan y ofrecen actualizar.
-const RF_VERSION = '2026-12-17.2';
+const RF_VERSION = '2026-12-17.3';
 console.log('RodeoFlow versión', RF_VERSION);
 let _rfUltimaBusqueda = 0;
 async function rfBuscarActualizacion(){
