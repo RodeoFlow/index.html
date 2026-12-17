@@ -2376,7 +2376,7 @@ if (window.top !== window.self) { document.documentElement.style.display = 'none
       </div>
       <div class="tab-content active">
         <div class="card" style="margin-bottom:16px"><div class="card-title">🗺️ Animales por potrero y capacidad</div><canvas id="chart-potreros"></canvas></div>
-        <div class="card" id="card-chart-parcelas" style="margin-bottom:16px;display:none"><div class="card-title">🧩 Animales por parcela <span style="font-size:12px;font-weight:400;color:var(--text3)">· verde = en pastoreo · gris = descanso · naranja = sin parcela</span></div><canvas id="chart-parcelas"></canvas></div>
+        <div class="card" id="card-chart-parcelas" style="margin-bottom:16px;display:none"><div class="card-title">🧩 Animales por parcela <span style="font-size:12px;font-weight:400;color:var(--text3)">· verde = en pastoreo o con animales · gris = descanso y vacía · naranja = animales sin parcela</span></div><canvas id="chart-parcelas"></canvas></div>
         <div class="toolbar">
           <div class="toolbar-right">
             <button class="btn-secondary" title="Si algún conteo de animales por potrero se ve raro, esto lo reconstruye desde cero" onclick="recalcularTodosLosSaldosPotreros();renderPotreros();toast('Saldos por potrero recalculados ✅','ok')">🔧 Recalcular saldos</button>
@@ -6443,7 +6443,7 @@ function renderPotrerosChart(){
   const pi = [];
   (DB.potreros || []).forEach(p => {
     const ps = p.parcelas || []; if(!ps.length) return;
-    ps.forEach(q => { const n = animalesParcela(p, q); pi.push({ l: p.nombre + ' · ' + q.nombre, v: n, c: q.estado === 'Pastoreo' ? '#2ecc71' : '#7f8c8d', t: String(n) }); });
+    ps.forEach(q => { const n = animalesParcela(p, q); pi.push({ l: p.nombre + ' · ' + q.nombre, v: n, c: (q.estado === 'Pastoreo' || n > 0) ? '#2ecc71' : '#7f8c8d', t: String(n) }); });
     const sin = (DB.animales || []).filter(a => a.activo && a.potrero === p.nombre && !ps.some(q => String(q.id) === String(a.parcela))).length;
     if(sin) pi.push({ l: p.nombre + ' · sin parcela', v: sin, c: '#e8a020', t: String(sin) });
   });
@@ -13254,9 +13254,9 @@ function _hoyISO(){ return new Date().toISOString().split('T')[0]; }
 function _parcDias(desde){ if(!desde) return ''; const d=Math.round((new Date(_hoyISO())-new Date(desde))/86400000); return d>=0?d:''; }
 function parcelasBadge(p){
   const ps=p.parcelas||[]; if(!ps.length) return '';
-  const act=ps.find(x=>x.estado==='Pastoreo');
+  const act=ps.filter(x=>x.estado==='Pastoreo');
   const det=ps.map(q=>`${esc(q.nombre)}: <b>${animalesParcela(p,q)}</b>`).join(' · ');
-  return `<div style="font-size:11px;color:var(--text3);margin-top:2px">🧩 ${det}</div><div style="font-size:11px;color:var(--text3)">${ps.length} parcelas${act?` · en pastoreo: <b>${esc(act.nombre)}</b> (${_parcDias(act.desde)} d)`:''}</div>`;
+  return `<div style="font-size:11px;color:var(--text3);margin-top:2px">🧩 ${det}</div><div style="font-size:11px;color:var(--text3)">${ps.length} parcelas${act.length?` · en pastoreo: <b>${act.map(x=>esc(x.nombre)).join(', ')}</b>`:''}</div>`;
 }
 function abrirParcelas(id){
   const p=DB.potreros.find(x=>x.id===id); if(!p) return;
@@ -13360,7 +13360,6 @@ function parcelaDibujarEnMapa(){
 function parcelasGuardar(){
   parcelasLeer();
   const p=DB.potreros.find(x=>x.id===_parcPot); if(!p) return;
-  if(_parcTmp.filter(q=>q.estado==='Pastoreo').length>1){ toast('Solo una parcela puede estar en pastoreo a la vez','err'); return; }
   p.parcelas=_parcTmp.map(q=>({id:q.id,nombre:q.nombre,ha:q.ha||0,estado:q.estado,desde:q.desde||'',...(q.poligono?{poligono:q.poligono}:{})}));
   _parcRot.forEach(([de,a])=>{ DB.animales.forEach(an=>{ if(an.activo&&an.potrero===p.nombre&&an.parcela===de) an.parcela=a; }); });
   _parcRot=[];
@@ -13560,7 +13559,7 @@ function dibujarPotrerosGuardados(){
     _capasPotreros.push(poly);
     (p.parcelas||[]).forEach(q=>{
       if(!q.poligono||q.poligono.length<3) return;
-      const na=animalesParcela(p,q), past=q.estado==='Pastoreo';
+      const na=animalesParcela(p,q), past=q.estado==='Pastoreo'||na>0;
       const pl=L.polygon(q.poligono,{color:past?'#4ade80':'#94a3b8',weight:2,dashArray:'5,4',fillOpacity:past?0.3:0.1,interactive:!_dibujoActivo}).addTo(_mapaPotreros);
       pl.bindTooltip(`${esc(q.nombre)} · ${na} 🐄`,{permanent:true,direction:'center',className:'mappot-label'});
       pl.bindPopup(`<b>${esc(q.nombre)}</b> (${esc(p.nombre)})<br>${(q.ha||0).toFixed(1)} ha · ${na} animal(es)<br>${esc(q.estado)}`);
@@ -17080,7 +17079,7 @@ function initBaston() {
 
 // ─── VERSIÓN DE LA APP + AVISO DE VERSIÓN NUEVA ───
 // Cambiar este valor en cada publicación: los dispositivos con una copia vieja (tablet, celular, app instalada) lo detectan y ofrecen actualizar.
-const RF_VERSION = '2026-12-17.6';
+const RF_VERSION = '2026-12-17.7';
 console.log('RodeoFlow versión', RF_VERSION);
 let _rfUltimaBusqueda = 0;
 async function rfBuscarActualizacion(){
