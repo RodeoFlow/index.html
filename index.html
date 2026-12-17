@@ -13285,10 +13285,10 @@ function parcelasPintar(){
   const p=DB.potreros.find(x=>x.id===_parcPot)||{}, animales=saldoPotrero(p.nombre);
   if(!_parcTmp.length){ box.innerHTML='<div style="color:var(--text3);font-size:13px">Todavía no hay parcelas. Elegí cuántas y tocá "Dividir en partes iguales".</div>'; res.innerHTML=''; parcelasAnimalesPintar(); return; }
   box.innerHTML='<div style="display:grid;grid-template-columns:1.4fr .8fr 1fr .7fr auto;gap:6px;font-size:11px;color:var(--text3);margin-bottom:4px"><span>Nombre</span><span>Hectáreas</span><span>Estado</span><span>Días · 🐄</span><span></span></div>'+
-  _parcTmp.map((q,i)=>`<div data-pi="${i}" style="display:grid;grid-template-columns:1.4fr .8fr 1fr .7fr auto;gap:6px;margin-bottom:6px;align-items:center">
+  _parcTmp.map((q,i)=>`<div data-pi="${i}" style="display:grid;grid-template-columns:1.4fr .8fr 1fr .7fr auto;gap:6px;margin-bottom:6px;align-items:center;padding:5px 6px;border-radius:8px;border-left:5px solid ${q.estado==='Pastoreo'?'#2ecc71':'#5d6d7e'};background:${q.estado==='Pastoreo'?'rgba(46,204,113,.16)':'transparent'}">
     <input class="form-control pc-nom" value="${esc(q.nombre)}">
     <input type="number" step="0.1" class="form-control pc-ha" value="${q.ha||''}">
-    <select class="form-control pc-est" onchange="parcelasLeer();parcelasPintar()"><option ${q.estado==='Pastoreo'?'selected':''}>Pastoreo</option><option ${q.estado!=='Pastoreo'?'selected':''} value="Descanso">Descanso</option></select>
+    <select class="form-control pc-est" style="${q.estado==='Pastoreo'?'border-color:#2ecc71;color:#2ecc71;font-weight:700':''}" onchange="parcelasLeer();parcelasPintar()"><option ${q.estado==='Pastoreo'?'selected':''}>Pastoreo</option><option ${q.estado!=='Pastoreo'?'selected':''} value="Descanso">Descanso</option></select>
     <span class="td-mono" style="font-size:12px">${_parcDias(q.desde)!==''?_parcDias(q.desde)+' d':'--'} · ${animalesParcela(p,q)}${q.poligono?' 🛰️':''}</span>
     <button class="btn-danger" style="padding:2px 8px" onclick="parcelasQuitar(${i})">✕</button></div>`).join('');
   const suma=_parcTmp.reduce((a,q)=>a+(q.ha||0),0), act=_parcTmp.filter(q=>q.estado==='Pastoreo');
@@ -17086,7 +17086,7 @@ function initBaston() {
 
 // ─── VERSIÓN DE LA APP + AVISO DE VERSIÓN NUEVA ───
 // Cambiar este valor en cada publicación: los dispositivos con una copia vieja (tablet, celular, app instalada) lo detectan y ofrecen actualizar.
-const RF_VERSION = '2026-12-17.10';
+const RF_VERSION = '2026-12-17.11';
 console.log('RodeoFlow versión', RF_VERSION);
 let _rfUltimaBusqueda = 0;
 async function rfBuscarActualizacion(){
