@@ -2376,7 +2376,7 @@ if (window.top !== window.self) { document.documentElement.style.display = 'none
       </div>
       <div class="tab-content active">
         <div class="card" style="margin-bottom:16px"><div class="card-title">🗺️ Animales por potrero y capacidad</div><canvas id="chart-potreros"></canvas></div>
-        <div class="card" id="card-chart-parcelas" style="margin-bottom:16px;display:none"><div class="card-title">🧩 Animales por parcela <span style="font-size:12px;font-weight:400;color:var(--text3)">· verde = en pastoreo o con animales · gris = descanso y vacía · naranja = animales sin parcela</span></div><div id="chart-parcelas"></div></div>
+        <div class="card" id="card-chart-parcelas" style="margin-bottom:16px;display:none"><div class="card-title">🧩 Animales por parcela <span style="font-size:12px;font-weight:400;color:var(--text3)">· verde = en pastoreo o con animales · gris = descanso y vacía · amarillo = animales sin parcela</span></div><div id="chart-parcelas"></div></div>
         <div class="toolbar">
           <div class="toolbar-right">
             <button class="btn-secondary" title="Si algún conteo de animales por potrero se ve raro, esto lo reconstruye desde cero" onclick="recalcularTodosLosSaldosPotreros();renderPotreros();toast('Saldos por potrero recalculados ✅','ok')">🔧 Recalcular saldos</button>
@@ -17086,7 +17086,7 @@ function initBaston() {
 
 // ─── VERSIÓN DE LA APP + AVISO DE VERSIÓN NUEVA ───
 // Cambiar este valor en cada publicación: los dispositivos con una copia vieja (tablet, celular, app instalada) lo detectan y ofrecen actualizar.
-const RF_VERSION = '2026-12-17.8';
+const RF_VERSION = '2026-12-17.9';
 console.log('RodeoFlow versión', RF_VERSION);
 let _rfUltimaBusqueda = 0;
 async function rfBuscarActualizacion(){
