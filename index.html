@@ -7114,6 +7114,11 @@ function renderTropaPotreroSelect(){
   tropaParcelasDestino();
 }
 
+// Los ids de parcela son números: si algún animal quedó con el id como texto (traslado grupal anterior), se corrige
+function rfNormParcelasAnimales(){
+  let n=0; (DB.animales||[]).forEach(a=>{ if(typeof a.parcela==='string'&&/^\d+$/.test(a.parcela)){ a.parcela=parseInt(a.parcela,10); n++; } });
+  if(n) saveToStorage(); return n;
+}
 // ── Parcelas del potrero destino (traslado grupal) ──
 function tropaParcelasDestino(){
   const w=document.getElementById('tropa-destino-parcela-wrap'), sel=document.getElementById('tropa-destino-parcela'); if(!w||!sel) return;
@@ -7124,6 +7129,7 @@ function tropaParcelasDestino(){
 
 // ── Cargar animales activos del potrero seleccionado ──
 function cargarTropa(){
+  rfNormParcelasAnimales();
   const pot=$v('tropa-potrero');
   const box=document.getElementById('tropa-lista-box');
   const tbody=document.getElementById('tropa-tbody');
@@ -7194,7 +7200,7 @@ function ejecutarTrasladoTropa(){
   let cambios=0;
   rps.forEach(rp=>{
     const a=DB.animales.find(x=>x.rp===rp);
-    if(a){ a.potrero=destino; if(destParc) a.parcela=destParc; else delete a.parcela; cambios++; }
+    if(a){ a.potrero=destino; if(destParc) a.parcela=(/^\d+$/.test(destParc)?parseInt(destParc,10):destParc); else a.parcela=''; cambios++; }
   });
   DB.traslados.push({id:Date.now(),fecha,tipo:'Interno',rp:'',cant:cambios,origen,destino,guia:'',trans:'',rps,motivo});
   actualizarSaldosPotreros(origen, destino);
@@ -13137,6 +13143,7 @@ function generarPlanRotacion(){
 }
 
 function renderPotreros(){
+  try{ rfNormParcelasAnimales(); }catch(e){}
   setTimeout(function(){ try{ renderPotrerosChart(); }catch(e){ console.warn('Gráfico:',e); } },0);
   const tbody=document.getElementById('potreros-tbody');if(!tbody)return;
   tbody.innerHTML=DB.potreros.map((p,i)=>{
@@ -16981,7 +16988,7 @@ function initBaston() {
 
 // ─── VERSIÓN DE LA APP + AVISO DE VERSIÓN NUEVA ───
 // Cambiar este valor en cada publicación: los dispositivos con una copia vieja (tablet, celular, app instalada) lo detectan y ofrecen actualizar.
-const RF_VERSION = '2026-12-17.3';
+const RF_VERSION = '2026-12-17.4';
 console.log('RodeoFlow versión', RF_VERSION);
 let _rfUltimaBusqueda = 0;
 async function rfBuscarActualizacion(){
