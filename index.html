@@ -2376,6 +2376,7 @@ if (window.top !== window.self) { document.documentElement.style.display = 'none
       </div>
       <div class="tab-content active">
         <div class="card" style="margin-bottom:16px"><div class="card-title">🗺️ Animales por potrero y capacidad</div><canvas id="chart-potreros"></canvas></div>
+        <div class="card" id="card-chart-parcelas" style="margin-bottom:16px;display:none"><div class="card-title">🧩 Animales por parcela <span style="font-size:12px;font-weight:400;color:var(--text3)">· verde = en pastoreo · gris = descanso · naranja = sin parcela</span></div><canvas id="chart-parcelas"></canvas></div>
         <div class="toolbar">
           <div class="toolbar-right">
             <button class="btn-secondary" title="Si algún conteo de animales por potrero se ve raro, esto lo reconstruye desde cero" onclick="recalcularTodosLosSaldosPotreros();renderPotreros();toast('Saldos por potrero recalculados ✅','ok')">🔧 Recalcular saldos</button>
@@ -6438,6 +6439,16 @@ function renderInsumosChart(){
 function renderPotrerosChart(){
   const it = (DB.potreros || []).map(p => { const cap = (parseFloat(p.ha) || 0) * (parseFloat(p.cargaMax) || 0); return { l: p.nombre, v: saldoPotrero(p.nombre), ref: cap > 0 ? Math.round(cap) : 0 }; }).sort((a, b) => b.v - a.v).slice(0, 10);
   rfBarrasH('chart-potreros', it, { refTipo: 'max', leyendaRef: 'capacidad (ha × carga máx.)', vacio: 'Sin potreros cargados' });
+  // Animales por parcela (solo potreros que tienen parcelas)
+  const pi = [];
+  (DB.potreros || []).forEach(p => {
+    const ps = p.parcelas || []; if(!ps.length) return;
+    ps.forEach(q => { const n = animalesParcela(p, q); pi.push({ l: p.nombre + ' · ' + q.nombre, v: n, c: q.estado === 'Pastoreo' ? '#2ecc71' : '#7f8c8d', t: String(n) }); });
+    const sin = (DB.animales || []).filter(a => a.activo && a.potrero === p.nombre && !ps.some(q => String(q.id) === String(a.parcela))).length;
+    if(sin) pi.push({ l: p.nombre + ' · sin parcela', v: sin, c: '#e8a020', t: String(sin) });
+  });
+  const cardP = document.getElementById('card-chart-parcelas');
+  if(cardP){ cardP.style.display = pi.length ? '' : 'none'; if(pi.length) rfBarrasH('chart-parcelas', pi, { vacio: 'Sin parcelas cargadas' }); }
 }
 function rsGrafico(d){
   const cp = Array(7).fill(0), vt = Array(7).fill(0), dia = f => { const x = new Date(String(f).slice(0, 10) + 'T12:00:00'); return isNaN(x) ? -1 : (x.getDay() + 6) % 7; };
@@ -13244,7 +13255,8 @@ function _parcDias(desde){ if(!desde) return ''; const d=Math.round((new Date(_h
 function parcelasBadge(p){
   const ps=p.parcelas||[]; if(!ps.length) return '';
   const act=ps.find(x=>x.estado==='Pastoreo');
-  return `<div style="font-size:11px;color:var(--text3);margin-top:2px">🧩 ${ps.length} parcelas${act?` · en pastoreo: <b>${esc(act.nombre)}</b> (${_parcDias(act.desde)} d)`:''}</div>`;
+  const det=ps.map(q=>`${esc(q.nombre)}: <b>${animalesParcela(p,q)}</b>`).join(' · ');
+  return `<div style="font-size:11px;color:var(--text3);margin-top:2px">🧩 ${det}</div><div style="font-size:11px;color:var(--text3)">${ps.length} parcelas${act?` · en pastoreo: <b>${esc(act.nombre)}</b> (${_parcDias(act.desde)} d)`:''}</div>`;
 }
 function abrirParcelas(id){
   const p=DB.potreros.find(x=>x.id===id); if(!p) return;
@@ -17068,7 +17080,7 @@ function initBaston() {
 
 // ─── VERSIÓN DE LA APP + AVISO DE VERSIÓN NUEVA ───
 // Cambiar este valor en cada publicación: los dispositivos con una copia vieja (tablet, celular, app instalada) lo detectan y ofrecen actualizar.
-const RF_VERSION = '2026-12-17.5';
+const RF_VERSION = '2026-12-17.6';
 console.log('RodeoFlow versión', RF_VERSION);
 let _rfUltimaBusqueda = 0;
 async function rfBuscarActualizacion(){
