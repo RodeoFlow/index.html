@@ -1,5 +1,5 @@
 {
-  "fecha_scrape": "2026-12-18T17:56:17.694Z",
+  "fecha_scrape": "2026-12-18T21:46:33.991Z",
   "fecha_mercado": "18/12/2026",
   "fuente": "MAG - Mercado Agroganadero (mercadoagroganadero.com.ar, scraping automático diario)",
   "categorias": {
@@ -47,6 +47,11 @@
       "min": 3300,
       "max": 5000,
       "prom": 4150
+    },
+    "Vaquillona 391/430": {
+      "min": 2800,
+      "max": 4100,
+      "prom": 3450
     },
     "Vaca Invernada": {
       "min": 1600,
