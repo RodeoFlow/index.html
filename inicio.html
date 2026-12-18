@@ -176,7 +176,7 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
 
 <nav><div class="wrap">
   <a class="brand" href="#inicio"><img src="web/logo.jpg" alt="Rodeo Flow"><span>Rodeo Flow</span></a>
-  <div class="links"><a href="#modulos">Módulos</a><a href="#cabanas">Cabañas</a><a href="#demo">Demo</a><a href="#instalar">Instalar</a><a href="#faq">Preguntas</a><a href="#contacto">Contacto</a></div>
+  <div class="links"><a href="#videos">Videos</a><a href="#modulos">Módulos</a><a href="#cabanas">Cabañas</a><a href="#demo">Demo</a><a href="#instalar">Instalar</a><a href="#faq">Preguntas</a><a href="#contacto">Contacto</a></div>
   <a class="btn gold sm" href="https://rodeoflow.com.ar/?demo=1" target="_blank" rel="noopener">Probar la demo</a>
 </div></nav>
 
@@ -201,9 +201,8 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
   </div>
 </div></section>
 
-<!-- Sección de videos oculta por ahora: para mostrarla, quitar "hidden" y volver a poner el enlace Videos en el menú -->
-<section class="alt" id="videos" hidden><div class="wrap">
-  <div class="head"><h2>Mirá Rodeo Flow en acción</h2><p>Videos cortos para ver cómo se trabaja en el corral, en el escritorio y en la cabaña.</p></div>
+<section class="alt" id="videos"><div class="wrap">
+  <div class="head"><h2>Mirá Rodeo Flow en acción</h2><p>Videos cortos para ver cómo se carga y se trabaja en la app, paso a paso.</p></div>
   <div class="vids" id="vids"></div>
 </div></section>
 
@@ -370,8 +369,9 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
 // Pegá el link de cada video (YouTube, Vimeo o un .mp4). Si dejás la url vacía, queda el espacio "Tu video acá".
 var VIDEOS=[
   {titulo:'Rodeo Flow en 60 segundos',  texto:'Qué es, para quién es y cómo se usa. La mejor manera de empezar.', url:'web/spot.mp4', poster:'web/spot_portada.jpg'},
-  {titulo:'Pesada y balanza en el corral', texto:'Pesá con bastón y balanza, aunque no haya señal, y mirá la ganancia diaria.', url:''},
-  {titulo:'Genómica para cabañas',         texto:'Subí el certificado, cargá las fotos y exportá la ficha del reproductor.', url:''}
+  {titulo:'Carga de animales por RFID y balanza', texto:'Leé la caravana con el bastón, pesá en la balanza y registrá cada animal en segundos.', url:'web/carga-animales-rfid.mp4', poster:'web/carga-animales-rfid_portada.jpg'},
+  {titulo:'Registro de consumo de encierre', texto:'Cargá la ración, el silo y el balanceado del lote y mirá el costo y la conversión alimenticia.', url:'web/consumo-encierre.mp4', poster:'web/consumo-encierre_portada.jpg'},
+  {titulo:'Cómo registrar una preñada', texto:'Diagnóstico de gestación, parto estimado, toro o servicio y perfil hormonal, todo en una ficha.', url:'web/registrar-prenada.mp4', poster:'web/registrar-prenada_portada.jpg'}
 ];
 var MOSTRAR_BANNERS=true;   // true = muestra los espacios publicitarios; false = los oculta (por ejemplo para una ONG)
 // lugar: 'lateral' (300x400, en franjas entre secciones, de a 3 por franja) o 'pie' (728x90, al pie). imagen: archivo o link de la imagen. link: a dónde lleva al hacer clic.
