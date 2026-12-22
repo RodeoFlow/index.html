@@ -43,8 +43,12 @@ function parsear(html) {
 async function main() {
   const r = await fetch(URL_MAG, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; RodeoFlow/1.0; +https://rodeoflow.com.ar)', 'Accept': 'text/html' }, signal: AbortSignal.timeout(30000) });
   if (!r.ok) throw new Error('HTTP ' + r.status);
-  const { fecha, granos } = parsear(await r.text());
+  const html = await r.text();
+  let res;
+  try { res = parsear(html); } catch (e) { console.error('HTML (muestra):', html.slice(Math.max(0, html.search(/Cotizaciones/i)), Math.max(0, html.search(/Cotizaciones/i)) + 2500)); throw e; }
+  const { fecha, granos } = res;
   const ok = k => granos[k] && granos[k].pesos_t > 50000 && granos[k].pesos_t < 5000000;
+  if (!ok('maiz') || !ok('soja')) { const i = html.search(/FOB/i); console.error('HTML alrededor de FOB:', html.slice(Math.max(0, i - 600), i + 1800)); }
   if (!ok('maiz') || !ok('soja')) throw new Error('Datos inválidos o incompletos: ' + JSON.stringify(granos));
   const salida = { fecha_mercado: fecha, fecha_scrape: new Date().toISOString(), fuente: 'MAGyP - Cotizaciones de granos (' + URL_MAG + ')', granos };
   let previo = null; try { previo = JSON.parse(fs.readFileSync(OUT_PATH, 'utf8')); } catch (e) {}
