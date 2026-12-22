@@ -1,0 +1,57 @@
+// scripts/scrape-granos.js
+// Lee las cotizaciones de granos del Ministerio de Agricultura (MAGyP) y guarda
+// precios-granos.json en la raíz del repo. La app usa estos valores como referencia
+// para el costo de la ración (maíz, sorgo, cebada forrajera, soja).
+// Corre solo vía GitHub Actions (.github/workflows/scrape-granos.yml), o a mano: node scripts/scrape-granos.js
+// Si la página cambia o no responde, NO pisa el archivo anterior y termina con error.
+
+const fs = require('fs');
+const path = require('path');
+const URL_MAG = 'https://www.magyp.gob.ar/mercadosagropecuarios/precios.php';
+const OUT_PATH = path.join(__dirname, '..', 'precios-granos.json');
+
+const GRANOS = [
+  ['trigo', /trigo/i],
+  ['maiz', /ma[ií]z/i],
+  ['girasol', /girasol/i],
+  ['soja', /soja/i],
+  ['sorgo', /sorgo/i],
+  ['cebada_cervecera', /cebada\s+cervecera/i],
+  ['cebada_forrajera', /cebada\s+forrajera/i]
+];
+
+const num = s => { const n = parseFloat(String(s).replace(/\./g, '').replace(',', '.')); return Number.isFinite(n) ? n : null; };
+
+function parsear(html) {
+  const texto = html.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
+  const ini = texto.search(/Cotizaciones de granos/i);
+  if (ini < 0) throw new Error('No se encontró el encabezado "Cotizaciones de granos"');
+  const t = texto.slice(ini);
+  const fecha = (t.match(/Cotizaciones de granos a:?\s*(\d{2}\/\d{2}\/\d{4})/i) || [])[1] || null;
+  const pos = GRANOS.map(([k, re]) => { const m = re.exec(t); return { k, i: m ? m.index : -1 }; }).filter(x => x.i >= 0).sort((a, b) => a.i - b.i);
+  const granos = {};
+  pos.forEach((g, n) => {
+    const seg = t.slice(g.i, n + 1 < pos.length ? pos[n + 1].i : g.i + 400);
+    const fob = (seg.match(/FOB:?\s*([\d.,]+)\s*USD/i) || [])[1];
+    const pes = (seg.match(/(\d{1,3}(?:\.\d{3})+|\d{4,})\s*\$\s*\/\s*t/i) || [])[1];
+    granos[g.k] = { fob_usd_t: fob ? num(fob) : null, pesos_t: pes ? num(pes) : null };
+  });
+  return { fecha, granos };
+}
+
+async function main() {
+  const r = await fetch(URL_MAG, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; RodeoFlow/1.0; +https://rodeoflow.com.ar)', 'Accept': 'text/html' }, signal: AbortSignal.timeout(30000) });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const { fecha, granos } = parsear(await r.text());
+  const ok = k => granos[k] && granos[k].pesos_t > 50000 && granos[k].pesos_t < 5000000;
+  if (!ok('maiz') || !ok('soja')) throw new Error('Datos inválidos o incompletos: ' + JSON.stringify(granos));
+  const salida = { fecha_mercado: fecha, fecha_scrape: new Date().toISOString(), fuente: 'MAGyP - Cotizaciones de granos (' + URL_MAG + ')', granos };
+  let previo = null; try { previo = JSON.parse(fs.readFileSync(OUT_PATH, 'utf8')); } catch (e) {}
+  if (previo && JSON.stringify(previo.granos) === JSON.stringify(granos) && previo.fecha_mercado === fecha) { console.log('Sin cambios.'); return; }
+  fs.writeFileSync(OUT_PATH, JSON.stringify(salida, null, 2) + '\n');
+  console.log('OK', fecha, JSON.stringify(granos));
+}
+
+if (require.main === module) main().catch(e => { console.error('ERROR:', e.message); process.exit(1); });
+module.exports = { parsear };
