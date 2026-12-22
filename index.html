@@ -2960,6 +2960,35 @@ if (window.top !== window.self) { document.documentElement.style.display = 'none
 
       <div class="grid-4" id="rent-kpis" style="margin-bottom:16px"></div>
 
+      <div class="card" style="margin-bottom:16px;border-left:3px solid var(--green)">
+        <div class="card-title">📊 Planilla de margen de invernada</div>
+        <div style="font-size:13px;color:var(--text3);margin-bottom:10px">Cargá compra, días, comida, sanidad y venta de una tropa: te da el margen por tropa, por cabeza y por hectárea, el costo del kilo producido y el precio de venta de indiferencia (el que deja margen cero).</div>
+        <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:10px">
+          <div style="min-width:200px"><label class="form-label">Traer datos de un potrero (opcional)</label><select id="pm-potrero" class="form-control"><option value="">-- Cargar a mano --</option></select></div>
+          <button class="btn-secondary" onclick="pmTraer()">⬇️ Traer animales, hectáreas y alimentación</button>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Cabezas compradas</label><input type="number" id="pm-n" class="form-control" oninput="pmCalc()"></div>
+          <div class="form-group"><label class="form-label">Peso de compra (kg/cab)</label><input type="number" id="pm-kgi" class="form-control" oninput="pmCalc()"></div>
+          <div class="form-group"><label class="form-label">Precio de compra ($/kg vivo)</label><input type="number" id="pm-pc" class="form-control" step="any" oninput="pmCalc()"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Días de invernada</label><input type="number" id="pm-dias" class="form-control" oninput="pmCalc()"></div>
+          <div class="form-group"><label class="form-label">Hectáreas usadas</label><input type="number" id="pm-ha" class="form-control" step="any" oninput="pmCalc()"></div>
+          <div class="form-group"><label class="form-label">Mortandad (%)</label><input type="number" id="pm-mort" class="form-control" step="any" placeholder="0" oninput="pmCalc()"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Alimentación (total $)</label><input type="number" id="pm-alim" class="form-control" step="any" oninput="pmCalc()"></div>
+          <div class="form-group"><label class="form-label">Sanidad ($/cab)</label><input type="number" id="pm-san" class="form-control" step="any" oninput="pmCalc()"></div>
+          <div class="form-group"><label class="form-label">Otros gastos (total $: flete, comisión, impuestos)</label><input type="number" id="pm-otros" class="form-control" step="any" oninput="pmCalc()"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Peso de venta (kg/cab)</label><input type="number" id="pm-kgf" class="form-control" oninput="pmCalc()"></div>
+          <div class="form-group"><label class="form-label">Precio de venta ($/kg vivo)</label><input type="number" id="pm-pv" class="form-control" step="any" oninput="pmCalc()"></div>
+        </div>
+        <div id="pm-res" style="display:none;margin-top:6px"></div>
+      </div>
+
       <div class="card">
         <div class="card-title" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
           <div style="display:flex;gap:8px">
@@ -9022,7 +9051,50 @@ function cambiarTabRentabilidad(tab){
   }
 }
 
+// ── Planilla de margen de invernada ──
+const _pmN=id=>parseFloat(document.getElementById(id)?.value)||0;
+const _pmF=(v,d=0)=>(Number.isFinite(v)?v:0).toLocaleString('es-AR',{minimumFractionDigits:d,maximumFractionDigits:d});
+function pmPoblar(){
+  const sel=document.getElementById('pm-potrero'); if(!sel) return; const cur=sel.value;
+  sel.innerHTML='<option value="">-- Cargar a mano --</option>'+(DB.potreros||[]).map(p=>`<option>${esc(p.nombre)}</option>`).join(''); sel.value=cur;
+}
+function pmTraer(){
+  const pn=$v('pm-potrero'); if(!pn){ toast('Elegí un potrero','warn'); return; }
+  const p=DB.potreros.find(x=>x.nombre===pn); const set=(id,v)=>{ const e=document.getElementById(id); if(e&&v) e.value=v; };
+  const n=DB.animales.filter(a=>a.activo&&a.potrero===pn).length;
+  set('pm-n',n); set('pm-ha',p&&p.ha?p.ha:'');
+  const alim=(DB.encierres||[]).filter(e=>e.potrero===pn).reduce((a,e)=>a+(e.costoTotal||0),0);
+  set('pm-alim',Math.round(alim));
+  toast(`Traído de ${pn}: ${n} animales${p&&p.ha?`, ${p.ha} ha`:''}${alim?`, alimentación $${_pmF(alim)}`:''}. Completá el resto.`,'ok');
+  pmCalc();
+}
+function pmCalc(){
+  const box=document.getElementById('pm-res'); if(!box) return;
+  const n=_pmN('pm-n'), kgi=_pmN('pm-kgi'), pc=_pmN('pm-pc'), dias=_pmN('pm-dias'), ha=_pmN('pm-ha'), mort=Math.min(_pmN('pm-mort'),100);
+  const alim=_pmN('pm-alim'), san=_pmN('pm-san'), otros=_pmN('pm-otros'), kgf=_pmN('pm-kgf'), pv=_pmN('pm-pv');
+  if(!(n>0&&kgi>0&&pc>0&&kgf>0)){ box.style.display='none'; return; }
+  const nf=n*(1-mort/100);                       // cabezas que se venden
+  const compra=n*kgi*pc, sanT=san*n, directos=alim+sanT+otros, costo=compra+directos;
+  const venta=nf*kgf*pv, margen=venta-costo;
+  const kgProd=nf*kgf-n*kgi;                      // kilos producidos (neto de mortandad)
+  const costoKg=kgProd>0?directos/kgProd:0;       // costo del kilo producido: sin contar el costo de compra
+  const indif=nf*kgf>0?costo/(nf*kgf):0;          // precio de venta con margen cero
+  const gdp=dias>0?(kgf-kgi)/dias:0;
+  const col=v=>v>=0?'var(--green)':'var(--red)', money=v=>(v<0?'-':'')+'$'+_pmF(Math.abs(v));
+  const k=(t,v,sub,c)=>`<div class="kpi"><div class="kpi-label">${t}</div><div class="kpi-val" style="font-size:17px${c?';color:'+c:''}">${v}</div>${sub?`<div class="kpi-sub">${sub}</div>`:''}</div>`;
+  box.innerHTML=`<div class="grid-4" style="margin-bottom:8px">
+    ${pv>0?k('Margen por tropa',money(margen),'ventas '+money(venta)+' − costos '+money(costo),col(margen)):''}
+    ${pv>0?k('Margen por cabeza',money(margen/n),'sobre '+_pmF(n)+' cabezas compradas',col(margen)):''}
+    ${pv>0&&ha>0?k('Margen por hectárea',money(margen/ha),dias>0?money(margen/ha*365/dias)+' /ha/año':'',col(margen)):''}
+    ${k('Costo del kilo producido','$'+_pmF(costoKg,2),'alimentación + sanidad + otros ÷ '+_pmF(kgProd)+' kg producidos')}
+    ${k('Precio de venta de indiferencia','$'+_pmF(indif,2)+' /kg','con margen cero · compra $'+_pmF(pc,2)+'/kg'+(pv>0?' · venta $'+_pmF(pv,2)+'/kg':''))}
+    ${dias>0?k('Ganancia diaria (GDP)',_pmF(gdp*1000)+' g/día',_pmF(kgf-kgi)+' kg en '+_pmF(dias)+' días'):''}
+  </div>
+  <div style="font-size:12px;color:var(--text3)">Compra ${money(compra)} · Alimentación ${money(alim)} · Sanidad ${money(sanT)} · Otros ${money(otros)}${mort>0?` · se venden ${_pmF(nf,1)} cabezas por mortandad`:''}. ${pv>0?'':'Cargá el precio de venta para ver el margen.'}</div>`;
+  box.style.display='block';
+}
 function renderRentabilidad(){
+  try{ pmPoblar(); }catch(e){}
   const animales=obtenerAnimalesRentabilidad();
   const datos=animales.map(a=>({a, ...calcularRentabilidadAnimal(a)}));
 
@@ -17173,7 +17245,7 @@ function initBaston() {
 
 // ─── VERSIÓN DE LA APP + AVISO DE VERSIÓN NUEVA ───
 // Cambiar este valor en cada publicación: los dispositivos con una copia vieja (tablet, celular, app instalada) lo detectan y ofrecen actualizar.
-const RF_VERSION = '2026-12-22.1';
+const RF_VERSION = '2026-12-22.2';
 console.log('RodeoFlow versión', RF_VERSION);
 let _rfUltimaBusqueda = 0;
 async function rfBuscarActualizacion(){
