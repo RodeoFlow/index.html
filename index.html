@@ -4548,12 +4548,13 @@ if (window.top !== window.self) { document.documentElement.style.display = 'none
         <div class="form-group"><label class="form-label">Balanceado (kg/cab/día)</label><input type="number" id="enc-balanceado" class="form-control" step="0.1" placeholder="0" oninput="calcEncierreTotales()"></div>
       </div>
       <div style="font-size:12px;color:var(--text3);margin:6px 0 4px">Costo de cada insumo (cada uno tiene un $/kg distinto — no se suman a un precio único)</div>
+      <div id="enc-precios-ref" style="display:none;margin:0 0 10px;padding:8px 10px;background:var(--bg3);border-radius:8px;font-size:12px;color:var(--text3)"></div>
       <div class="form-row">
-        <div class="form-group"><label class="form-label">Costo ración ($/kg)</label><input type="number" id="enc-costo-racion" class="form-control" step="1" placeholder="0" oninput="calcEncierreTotales()"></div>
-        <div class="form-group"><label class="form-label">Costo silaje ($/kg)</label><input type="number" id="enc-costo-silaje" class="form-control" step="1" placeholder="0" oninput="calcEncierreTotales()"></div>
+        <div class="form-group"><label class="form-label">Costo ración ($/kg)</label><input type="number" id="enc-costo-racion" class="form-control" step="any" placeholder="0" oninput="calcEncierreTotales()"></div>
+        <div class="form-group"><label class="form-label">Costo silaje ($/kg)</label><input type="number" id="enc-costo-silaje" class="form-control" step="any" placeholder="0" oninput="calcEncierreTotales()"></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label class="form-label">Costo balanceado ($/kg)</label><input type="number" id="enc-costo-balan" class="form-control" step="1" placeholder="0" oninput="calcEncierreTotales()"></div>
+        <div class="form-group"><label class="form-label">Costo balanceado ($/kg)</label><input type="number" id="enc-costo-balan" class="form-control" step="any" placeholder="0" oninput="calcEncierreTotales()"></div>
       </div>
       <!-- Totales calculados -->
       <div id="enc-totales-box" style="background:var(--bg3);border-radius:8px;padding:12px;margin-top:4px;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px">
@@ -5695,7 +5696,7 @@ function showPage(id) {
   if(id === 'transporte') { renderTransportistas(); renderViajes(); }
   if(id === 'clientes') renderClientes();
   if(id === 'scanner') { pgPoblar(); }
-  if(id === 'campo') { renderTropaPotreroSelect(); renderDiario(); renderGDPResumen(); }
+  if(id === 'campo') { renderTropaPotreroSelect(); renderDiario(); renderGDPResumen(); rfPreciosRefEncierre(); }
   if(id === 'clima') { renderLluvias(); actualizarClima(); }
   if(id === 'potreros') { try{ renderPotrerosChart(); }catch(e){ console.warn('Gráfico:', e); } }
   if(id === 'administracion') { renderVencimientos(); prepararResumenWA(); renderSenasaResumen(); }
@@ -11201,6 +11202,28 @@ function openModalEncierre() {
   calcEncierreTotales();
 }
 
+// Precios de referencia para el costo de la ración: granos del día (MAGyP, vía precios-granos.json) y últimos costos cargados
+async function rfPreciosRefEncierre(){
+  const box=document.getElementById('enc-precios-ref'); if(!box) return;
+  const kg=t=>Math.round(t/100)/10; // $/t → $/kg con 1 decimal
+  const chip=(txt,id,v)=>`<button type="button" class="btn-secondary" style="padding:3px 9px;font-size:12px;margin:2px 4px 2px 0" onclick="rfUsarCostoEnc('${id}',${v})">${txt} <b>$${String(v).replace('.',',')}</b></button>`;
+  const partes=[]; let fecha='';
+  try{
+    const r=await fetch('./precios-granos.json?t='+Date.now(),{signal:rfSenalTimeout(6000)});
+    if(r.ok){ const d=await r.json(), g=d.granos||{}; fecha=d.fecha_mercado||'';
+      [['maiz','Maíz'],['sorgo','Sorgo'],['cebada_forrajera','Cebada forraj.'],['soja','Soja']].forEach(([k,n])=>{ if(g[k]&&g[k].pesos_t) partes.push(chip(n,'enc-costo-racion',kg(g[k].pesos_t))); });
+    }
+  }catch(e){}
+  const ult=(DB.encierres||[]).slice().sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)))[0];
+  let extra='';
+  if(ult&&(ult.costoSilajeKg||ult.costoBalanKg)){
+    extra='<div style="margin-top:4px">Último cargado'+(ult.costoSilajeKg?' · '+chip('Silaje','enc-costo-silaje',ult.costoSilajeKg):'')+(ult.costoBalanKg?' · '+chip('Balanceado','enc-costo-balan',ult.costoBalanKg):'')+'</div>';
+  }
+  if(!partes.length&&!extra){ box.style.display='none'; return; }
+  box.innerHTML=(partes.length?`<div>💹 Grano hoy${fecha?' (MAGyP '+esc(fecha)+')':''} — tocá uno para usarlo como costo de la ración:<br>${partes.join('')}</div><div style="margin-top:2px;font-size:11px">Es el precio del grano. El costo real de tu ración puede ser distinto (mezcla, flete, molienda).</div>`:'')+extra;
+  box.style.display='block';
+}
+function rfUsarCostoEnc(id,v){ const el=document.getElementById(id); if(el){ el.value=v; calcEncierreTotales(); } }
 function calcEncierreTotales() {
   const animales = parseFloat(document.getElementById('enc-animales')?.value)||0;
   const dias     = parseFloat(document.getElementById('enc-dias')?.value)||0;
@@ -17150,7 +17173,7 @@ function initBaston() {
 
 // ─── VERSIÓN DE LA APP + AVISO DE VERSIÓN NUEVA ───
 // Cambiar este valor en cada publicación: los dispositivos con una copia vieja (tablet, celular, app instalada) lo detectan y ofrecen actualizar.
-const RF_VERSION = '2026-12-17.20';
+const RF_VERSION = '2026-12-22.1';
 console.log('RodeoFlow versión', RF_VERSION);
 let _rfUltimaBusqueda = 0;
 async function rfBuscarActualizacion(){
