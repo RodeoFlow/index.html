@@ -10,32 +10,33 @@ const path = require('path');
 const URL_MAG = 'https://www.magyp.gob.ar/mercadosagropecuarios/precios.php';
 const OUT_PATH = path.join(__dirname, '..', 'precios-granos.json');
 
-const GRANOS = [
-  ['trigo', /trigo/i],
-  ['maiz', /ma[ií]z/i],
-  ['girasol', /girasol/i],
-  ['soja', /soja/i],
-  ['sorgo', /sorgo/i],
-  ['cebada_cervecera', /cebada\s+cervecera/i],
-  ['cebada_forrajera', /cebada\s+forrajera/i]
-];
 
 const num = s => { const n = parseFloat(String(s).replace(/\./g, '').replace(',', '.')); return Number.isFinite(n) ? n : null; };
 
+function clave(alt) {
+  const n = alt.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  if (/cervec/.test(n)) return 'cebada_cervecera';
+  if (/forraj/.test(n)) return 'cebada_forrajera';
+  for (const k of ['trigo', 'maiz', 'girasol', 'soja', 'sorgo']) if (n.includes(k)) return k;
+  return null;
+}
+
 function parsear(html) {
-  const texto = html.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
+  // El nombre de cada grano está en el alt de su ícono: se lo convierte en una marca de texto [[nombre]]
+  const marcado = html.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<img[^>]*\balt=["']([^"']+)["'][^>]*>/gi, ' [[$1]] ');
+  const texto = marcado.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
   const ini = texto.search(/Cotizaciones de granos/i);
   if (ini < 0) throw new Error('No se encontró el encabezado "Cotizaciones de granos"');
   const t = texto.slice(ini);
   const fecha = (t.match(/Cotizaciones de granos a:?\s*(\d{2}\/\d{2}\/\d{4})/i) || [])[1] || null;
-  const pos = GRANOS.map(([k, re]) => { const m = re.exec(t); return { k, i: m ? m.index : -1 }; }).filter(x => x.i >= 0).sort((a, b) => a.i - b.i);
+  const marcas = [...t.matchAll(/\[\[([^\]]+)\]\]/g)].map(m => ({ k: clave(m[1]), i: m.index })).filter(x => x.k);
   const granos = {};
-  pos.forEach((g, n) => {
-    const seg = t.slice(g.i, n + 1 < pos.length ? pos[n + 1].i : g.i + 400);
+  marcas.forEach((g, n) => {
+    const seg = t.slice(g.i, n + 1 < marcas.length ? marcas[n + 1].i : g.i + 400);
     const fob = (seg.match(/FOB:?\s*([\d.,]+)\s*USD/i) || [])[1];
     const pes = (seg.match(/(\d{1,3}(?:\.\d{3})+|\d{4,})\s*\$\s*\/\s*t/i) || [])[1];
-    granos[g.k] = { fob_usd_t: fob ? num(fob) : null, pesos_t: pes ? num(pes) : null };
+    if (!granos[g.k]) granos[g.k] = { fob_usd_t: fob ? num(fob) : null, pesos_t: pes ? num(pes) : null };
   });
   return { fecha, granos };
 }
