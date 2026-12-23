@@ -1,23 +1,23 @@
 {
-  "fecha_mercado": "21/12/2026",
-  "fecha_scrape": "2026-12-22T04:13:16.679Z",
+  "fecha_mercado": "22/12/2026",
+  "fecha_scrape": "2026-12-23T00:38:57.456Z",
   "fuente": "MAGyP - Cotizaciones de granos (https://www.magyp.gob.ar/mercadosagropecuarios/precios.php)",
   "granos": {
     "trigo": {
-      "fob_usd_t": 230,
-      "pesos_t": 320449
+      "fob_usd_t": 232,
+      "pesos_t": 323428
     },
     "maiz": {
-      "fob_usd_t": 206,
-      "pesos_t": 283066
+      "fob_usd_t": 204,
+      "pesos_t": 280200
     },
     "girasol": {
       "fob_usd_t": 542,
       "pesos_t": 597702
     },
     "soja": {
-      "fob_usd_t": 490,
-      "pesos_t": 581998
+      "fob_usd_t": 478,
+      "pesos_t": 572009
     },
     "sorgo": {
       "fob_usd_t": 215,
