@@ -1634,7 +1634,7 @@ if (window.top !== window.self) { document.documentElement.style.display = 'none
       <div class="card" style="margin-top:16px">
         <div class="card-title">Historial de pesadas</div>
         <div class="tbl-wrap">
-          <table><thead><tr><th>Fecha</th><th>RP</th><th>RFID</th><th>Peso</th><th>Potrero</th><th>Operador</th><th>GDP g/d</th></tr></thead>
+          <table><thead><tr><th>Fecha</th><th>RP</th><th>RFID</th><th>Peso</th><th>Potrero</th><th>Operador</th><th>GDP g/d</th><th></th></tr></thead>
           <tbody id="pesadas-tbody"></tbody></table>
         </div>
       </div>
@@ -3618,6 +3618,25 @@ if (window.top !== window.self) { document.documentElement.style.display = 'none
       </div>
     </div>
     <div class="modal-footer"><button class="btn-secondary" onclick="quitarFotoAnimal('a');closeModal('modal-animal')">Cancelar</button><button class="btn-primary" id="a-guardar-btn" onclick="guardarAnimal()">💾 Guardar</button></div>
+  </div>
+</div>
+
+<!-- Modal: Corregir pesada -->
+<div id="modal-pesada-edit" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">✏️ Corregir pesada</div><button class="modal-close" onclick="closeModal('modal-pesada-edit')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">RP *</label><input type="text" id="pe-rp" class="form-control"></div>
+        <div class="form-group"><label class="form-label">Peso (kg) *</label><input type="number" id="pe-peso" class="form-control" min="0" step="0.5"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Fecha *</label><input type="date" id="pe-fecha" class="form-control"></div>
+        <div class="form-group"><label class="form-label">Potrero</label><select id="pe-potrero" class="form-control"><option value="">--</option></select></div>
+      </div>
+      <div class="form-group"><label class="form-label">Operador</label><input type="text" id="pe-operador" class="form-control"></div>
+    </div>
+    <div class="modal-footer"><button class="btn-secondary" onclick="closeModal('modal-pesada-edit')">Cancelar</button><button class="btn-primary" onclick="guardarEdicionPesada()">💾 Guardar cambios</button></div>
   </div>
 </div>
 
@@ -7831,7 +7850,7 @@ function animalEditar(id){
   openModalAnimal();
   setV('a-edit-id',id); setV('a-rp',a.rp); setV('a-nombre',a.nombre); setV('a-rfid',a.rfid); setSel('a-cat',a.categoria); setSel('a-sexo',a.sexo); setSel('a-raza',a.raza);
   setV('a-color',a.color); setV('a-fnac',a.fnac); setSel('a-potrero',a.potrero); setV('a-proc',a.procedencia); setSel('a-prenada',a.prenada||'No'); setV('a-obs',a.obs); setV('a-peso',a.peso);
-  const pe=document.getElementById('a-peso'); if(pe) pe.disabled=true;
+  const pe=document.getElementById('a-peso'); if(pe) pe.disabled=!!(a.pesoHistorico&&a.pesoHistorico.length); // con pesadas, el peso se corrige en Balanza
   const t=document.getElementById('a-modal-title'); if(t) t.textContent='✏️ Editar animal';
   edBtn('a-guardar-btn',true,'');
 }
@@ -7848,12 +7867,64 @@ function guardarEdicionAnimal(id){
     rpReferencias(rpViejo,rp,true); a.rp=rp;
   }
   Object.assign(a,{nombre:$v('a-nombre'),rfid,categoria:$v('a-cat'),sexo:$v('a-sexo'),raza:$v('a-raza'),color:$v('a-color'),fnac:$v('a-fnac'),potrero:$v('a-potrero'),procedencia:$v('a-proc'),prenada:$v('a-prenada'),obs:$v('a-obs')});
+  if(!(a.pesoHistorico&&a.pesoHistorico.length)) a.peso=parseFloat($v('a-peso'))||0;
   if(_fotoTemp['a']) a.foto=_fotoTemp['a'];
   actualizarSaldosPotreros(potViejo,a.potrero);
   addHistorial('Animal',`Datos corregidos: RP ${a.rp}${rp!==rpViejo?' (antes '+rpViejo+')':''}`,a.rp,'');
   quitarFotoAnimal('a'); closeModal('modal-animal'); animalModalReset();
   saveToStorage(); filtrarAnimales(); updateKPIs();
   toast(`Animal actualizado: RP ${esc(a.rp)}`,'ok');
+}
+// ── Pesadas ──
+let _pesadaEdit=null;
+function pesPuedeEditar(){ return ['Dueño','Capataz'].includes(rolActual()); }
+// Saca del historial de peso del animal la entrada que corresponde a la pesada (una sola, aunque haya repetidas)
+function pesQuitarDeAnimal(a,fecha,kg){
+  const h=(a&&a.pesoHistorico)||[], i=h.findIndex(x=>x.fecha===fecha&&Number(x.kg)===Number(kg));
+  if(i<0) return false;
+  h.splice(i,1); return true;
+}
+// Ordena por fecha y deja como peso actual el de la pesada más reciente (la GDP sale de este mismo historial)
+function pesRecalcular(a){
+  const h=a.pesoHistorico=a.pesoHistorico||[];
+  h.sort((x,y)=>String(x.fecha).localeCompare(String(y.fecha)));
+  a.peso=h.length?h[h.length-1].kg:0;
+}
+function pesRefrescar(){ saveToStorage(); renderPesadas(); filtrarAnimales(); updateKPIs(); }
+function pesadaEditar(id){
+  const p=DB.pesadas.find(x=>x.id===id); if(!p||!pesPuedeEditar()) return;
+  _pesadaEdit=id;
+  const sel=document.getElementById('pe-potrero');
+  sel.innerHTML='<option value="">--</option>'+(DB.potreros||[]).map(x=>`<option value="${esc(x.nombre)}">${esc(x.nombre)}</option>`).join('');
+  setV('pe-rp',p.rp); setV('pe-peso',p.peso); setV('pe-fecha',p.fecha); setSel('pe-potrero',p.potrero); setV('pe-operador',p.operador);
+  openModal('modal-pesada-edit');
+}
+function guardarEdicionPesada(){
+  const p=DB.pesadas.find(x=>x.id===_pesadaEdit); if(!p||!pesPuedeEditar()) return;
+  const rp=$v('pe-rp').trim(), peso=parseFloat($v('pe-peso')), fecha=$v('pe-fecha');
+  if(!rp||!(peso>0)||!fecha){ toast('RP, peso y fecha requeridos','err'); return; }
+  const viejo=DB.animales.find(x=>x.rp===p.rp), nuevo=DB.animales.find(x=>x.rp===rp);
+  if(rp!==p.rp&&!nuevo){ toast('No hay ningún animal con ese RP','err'); return; }
+  const antes=`RP ${p.rp} ${p.peso}kg ${p.fecha}`;
+  if(rp!==p.rp||peso!==Number(p.peso)||fecha!==p.fecha){
+    if(viejo&&pesQuitarDeAnimal(viejo,p.fecha,p.peso)&&viejo!==nuevo) pesRecalcular(viejo);
+    if(nuevo){ (nuevo.pesoHistorico=nuevo.pesoHistorico||[]).push({fecha,kg:peso}); pesRecalcular(nuevo); }
+  }
+  if(rp!==p.rp) p.rfid=nuevo.rfid||'';
+  Object.assign(p,{rp,peso,fecha,potrero:$v('pe-potrero'),operador:$v('pe-operador')});
+  addHistorial('Pesada',`Pesada corregida: RP ${rp} ${peso}kg ${fecha} (antes ${antes})`,rp,p.operador);
+  _pesadaEdit=null; closeModal('modal-pesada-edit'); pesRefrescar();
+  toast(`Pesada corregida: RP ${esc(rp)} · ${peso}kg`,'ok');
+}
+function eliminarPesada(id){
+  const p=DB.pesadas.find(x=>x.id===id); if(!p||!pesPuedeEditar()) return;
+  const a=DB.animales.find(x=>x.rp===p.rp), h=(a&&a.pesoHistorico)||[];
+  const unica=h.length===1&&h[0].fecha===p.fecha&&Number(h[0].kg)===Number(p.peso);
+  if(!confirm(`¿Eliminar la pesada de RP ${p.rp}: ${p.peso}kg del ${p.fecha}?${unica?'\n• Es la única del animal: queda sin peso hasta que cargues otra o lo corrijas en Animales.':''}`)) return;
+  if(a&&pesQuitarDeAnimal(a,p.fecha,p.peso)) pesRecalcular(a);
+  DB.pesadas=DB.pesadas.filter(x=>x!==p);
+  addHistorial('Pesada',`Pesada eliminada: RP ${p.rp} ${p.peso}kg ${p.fecha}`,p.rp,p.operador);
+  pesRefrescar(); toast('Pesada eliminada','ok');
 }
 // ── Ventas y compras ──
 function reajustarCompromisos(origen,id,nuevoTotal){
@@ -11237,8 +11308,8 @@ function renderPesadas(){
   const tbody=document.getElementById('pesadas-tbody');if(!tbody)return;
   tbody.innerHTML=[...DB.pesadas].reverse().map(p=>{
     const a=DB.animales.find(x=>x.rp===p.rp);const gdp=a?calcGDP(a):'--';
-    return `<tr><td>${esc(p.fecha)}</td><td class="td-mono">${esc(p.rp)}</td><td class="td-mono" style="font-size:13px">${esc(p.rfid||'--')}</td><td class="td-mono text-green">${p.peso} kg</td><td>${esc(p.potrero||'--')}</td><td>${esc(p.operador||'--')}</td><td class="td-mono">${gdp} g/d</td></tr>`;
-  }).join('')||emptyRow(7);
+    return `<tr><td>${esc(p.fecha)}</td><td class="td-mono">${esc(p.rp)}</td><td class="td-mono" style="font-size:13px">${esc(p.rfid||'--')}</td><td class="td-mono text-green">${p.peso} kg</td><td>${esc(p.potrero||'--')}</td><td>${esc(p.operador||'--')}</td><td class="td-mono">${gdp} g/d</td><td style="white-space:nowrap">${pesPuedeEditar()?`<button class="btn-secondary" style="padding:2px 8px;font-size:14px" onclick="pesadaEditar(${rfN(p.id)})" title="Corregir pesada">✏️</button> <button class="btn-danger" style="padding:2px 8px;font-size:13px" onclick="eliminarPesada(${rfN(p.id)})" title="Eliminar pesada">🗑</button>`:''}</td></tr>`;
+  }).join('')||emptyRow(8);
   renderUltimasPesadas();
 }
 
@@ -17245,7 +17316,7 @@ function initBaston() {
 
 // ─── VERSIÓN DE LA APP + AVISO DE VERSIÓN NUEVA ───
 // Cambiar este valor en cada publicación: los dispositivos con una copia vieja (tablet, celular, app instalada) lo detectan y ofrecen actualizar.
-const RF_VERSION = '2026-12-22.2';
+const RF_VERSION = '2026-12-23.1';
 console.log('RodeoFlow versión', RF_VERSION);
 let _rfUltimaBusqueda = 0;
 async function rfBuscarActualizacion(){
