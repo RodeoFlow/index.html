@@ -9952,7 +9952,7 @@ function renderGenomica(){
   tbody.innerHTML=[...lista].sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||''))).map(g=>`<tr>
   <td style="white-space:nowrap"><button class="btn-secondary" style="padding:2px 8px;font-size:12px" onclick="genExportarPDF(${rfJs(g.id)})" title="PDF de este animal">📑</button> <button class="btn-secondary" style="padding:2px 8px;font-size:12px" onclick="genAbrir(${rfJs(g.id)})">✏️</button> <button class="btn-danger" style="padding:2px 8px;font-size:12px" onclick="eliminarGenomica(${rfJs(g.id)})">🗑</button></td>
   <td class="td-mono">${esc(g.fecha||'--')}</td>
-  <td class="td-mono"><a href="#" onclick="abrirFichaAnimal(${rfJs(g.rp)});return false">${esc(g.rp)}</a></td>
+  <td class="td-mono"><a href="#" style="color:#fff;font-weight:700;font-size:15px;text-decoration:none" onclick="abrirFichaAnimal(${rfJs(g.rp)});return false">${esc(g.rp)}</a></td>
   <td>${esc(g.registro||'--')}${g.nombre?`<div style="font-size:12px;color:var(--text3)">${esc(g.nombre)}</div>`:''}${(g.catAsoc||g.color||g.grupo)?`<div style="font-size:12px;color:var(--text3)">${esc([g.catAsoc,g.color,g.grupo?'Grupo '+g.grupo:''].filter(Boolean).join(' · '))}</div>`:''}</td>
   <td>${resumen(g)}</td><td>${enfs(g)}</td>
   <td style="font-size:12px;color:var(--text3)">${g.fuente==='pdf'?'📄 PDF':g.fuente==='excel'?'📊 Excel':'✍️ Manual'}${g.lab?'<br>'+esc(g.lab):''}</td>
