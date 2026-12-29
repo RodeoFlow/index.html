@@ -1,59 +1,94 @@
 {
-  "fecha_scrape": "2026-12-29T01:39:35.897Z",
-  "fecha_mercado": "28/12/2026",
+  "fecha_scrape": "2026-12-29T20:33:10.546Z",
+  "fecha_mercado": "29/12/2026",
   "fuente": "MAG - Mercado Agroganadero (mercadoagroganadero.com.ar, scraping automático diario)",
   "categorias": {
     "Novillo": {
-      "min": 4400,
-      "max": 4400,
-      "prom": 4400
+      "min": 3000,
+      "max": 4850,
+      "prom": 3925
     },
     "Novillo 431/460": {
-      "min": 4400,
-      "max": 4400,
-      "prom": 4400
+      "min": 3300,
+      "max": 4850,
+      "prom": 4075
+    },
+    "Novillo 461/490": {
+      "min": 3900,
+      "max": 4780,
+      "prom": 4340
+    },
+    "Novillo 491/520": {
+      "min": 3880,
+      "max": 4600,
+      "prom": 4240
     },
     "Novillito": {
-      "min": 4700,
-      "max": 4700,
-      "prom": 4700
+      "min": 2800,
+      "max": 5200,
+      "prom": 4000
     },
     "Novillito 300/390": {
-      "min": 4700,
-      "max": 4700,
-      "prom": 4700
+      "min": 3300,
+      "max": 5200,
+      "prom": 4250
+    },
+    "Novillito 391/430": {
+      "min": 3300,
+      "max": 4900,
+      "prom": 4100
     },
     "Vaquillona": {
-      "min": 4100,
-      "max": 4100,
-      "prom": 4100
+      "min": 2600,
+      "max": 5300,
+      "prom": 3950
     },
     "Vaquillona 270/390": {
-      "min": 4100,
-      "max": 4100,
-      "prom": 4100
+      "min": 2800,
+      "max": 5300,
+      "prom": 4050
+    },
+    "Vaquillona 391/430": {
+      "min": 3100,
+      "max": 4500,
+      "prom": 3800
     },
     "Vaca Invernada": {
-      "min": 3050,
-      "max": 3050,
-      "prom": 3050
+      "min": 2000,
+      "max": 3600,
+      "prom": 2800
     },
     "Vaca Buena/Esp.": {
-      "min": 3050,
-      "max": 3050,
-      "prom": 3050
+      "min": 2000,
+      "max": 3600,
+      "prom": 2800
+    },
+    "Vaca Manufactura": {
+      "min": 1500,
+      "max": 2600,
+      "prom": 2050
+    },
+    "Vaca Cons. Buena": {
+      "min": 1500,
+      "max": 2600,
+      "prom": 2050
+    },
+    "Vaca Cons. Infer.": {
+      "min": 1800,
+      "max": 2480,
+      "prom": 2140
     },
     "Toro": {
-      "min": 3500,
-      "max": 3500,
-      "prom": 3500
+      "min": 3000,
+      "max": 3770,
+      "prom": 3385
     },
     "Toro Bueno/Esp.": {
-      "min": 3500,
-      "max": 3500,
-      "prom": 3500
+      "min": 3000,
+      "max": 3770,
+      "prom": 3385
     }
   },
-  "indice_arrendamiento_novillo_kg_ha": null,
+  "indice_arrendamiento_novillo_kg_ha": 4268.079,
   "ok": true
 }
