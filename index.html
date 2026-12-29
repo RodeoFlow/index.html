@@ -9866,7 +9866,7 @@ function genChips(){
   mk('gen-chips-e',GEN_ENFS_COMUNES,n=>genAddEnf(n,'Libre'));
 }
 function genAbrir(id){
-  const g=id?(DB.genomica||[]).find(x=>x.id===id):null;
+  const g=id?(DB.genomica||[]).find(x=>String(x.id)===String(id)):null;
   const set=(k,v)=>{const el=document.getElementById(k); if(el) el.value=v==null?'':v;};
   set('gen-id',g?g.id:''); set('gen-rp',g?g.rp:''); set('gen-fecha',g?g.fecha:new Date().toISOString().split('T')[0]);
   set('gen-registro',g?g.registro:''); set('gen-lab',g?g.lab:'');
@@ -9913,22 +9913,38 @@ async function guardarGenomica(){
   if(!rp){toast('RP obligatorio','err');return;}
   const {valores,enfermedades}=genLeerFilas();
   if(!valores.length&&!enfermedades.length){toast('Cargá al menos un valor o una enfermedad genética','err');return;}
-  const idEdit=parseInt($v('gen-id'))||0;
-  const g={id:idEdit||Date.now(),rp,fecha:$v('gen-fecha')||new Date().toISOString().split('T')[0],lab:$v('gen-lab'),registro:$v('gen-registro'),padre:$v('gen-padre'),madre:$v('gen-madre'),fnac:$v('gen-fnac'),sexo:$v('gen-sexo'),servicio:$v('gen-servicio'),grupo:$v('gen-grupo'),panel:$v('gen-panel'),marcadores:$v('gen-marcadores'),parentesco:$v('gen-parentesco'),valores,enfermedades,obs:$v('gen-obs'),fotos:(window._genFotos||[]).slice(0,4),fuente:'manual'};
+  const idEdit=String($v('gen-id')||'').trim();
+  const g={id:idEdit?(/^\d+$/.test(idEdit)?Number(idEdit):idEdit):Date.now(),rp,fecha:$v('gen-fecha')||new Date().toISOString().split('T')[0],lab:$v('gen-lab'),registro:$v('gen-registro'),padre:$v('gen-padre'),madre:$v('gen-madre'),fnac:$v('gen-fnac'),sexo:$v('gen-sexo'),servicio:$v('gen-servicio'),grupo:$v('gen-grupo'),panel:$v('gen-panel'),marcadores:$v('gen-marcadores'),parentesco:$v('gen-parentesco'),valores,enfermedades,obs:$v('gen-obs'),fotos:(window._genFotos||[]).slice(0,4),fuente:'manual'};
   if(!DB.genomica)DB.genomica=[];
-  const k=idEdit?DB.genomica.findIndex(x=>x.id===idEdit):-1;
-  if(k>=0){ DB.genomica[k]=Object.assign({},DB.genomica[k],g); } else DB.genomica.push(g);
+  const k=idEdit?DB.genomica.findIndex(x=>String(x.id)===idEdit):-1;
+  if(k>=0){ DB.genomica[k]=Object.assign({},DB.genomica[k],g,{id:DB.genomica[k].id}); } else DB.genomica.push(g);
   addHistorial('Genómica',`RP ${rp}: ${valores.length} valores, ${enfermedades.length} enfermedades genéticas`,rp,'');
   closeModal('modal-genomica'); renderGenomica(); saveToStorage();
   toast('Datos genómicos guardados ✅','ok');
 }
 function eliminarGenomica(id){
   if(!confirm('¿Eliminar este registro genómico?'))return;
-  DB.genomica=(DB.genomica||[]).filter(x=>x.id!==id);
+  const antes=(DB.genomica||[]).length;
+  DB.genomica=(DB.genomica||[]).filter(x=>String(x.id)!==String(id));
+  if(DB.genomica.length===antes){ toast('No se pudo borrar el registro: recargá la app e intentá de nuevo','err'); return; }
   renderGenomica(); saveToStorage(); toast('Registro genómico eliminado','info');
+}
+// Registros sin id o con id repetido (por importaciones viejas) no se podían editar ni borrar: se les da un id propio
+function rfNormGenomica(){
+  if(!Array.isArray(DB.genomica)) DB.genomica=[];
+  const visto=new Set(); let cambios=0, n=0;
+  DB.genomica=DB.genomica.filter(g=>g&&typeof g==='object');
+  DB.genomica.forEach(g=>{
+    if(g.id==null||g.id===''||visto.has(String(g.id))){ g.id=Date.now()*1000+(n++); cambios++; }
+    visto.add(String(g.id));
+    if(!Array.isArray(g.valores)) g.valores=[]; g.valores=g.valores.filter(x=>x&&typeof x==='object');
+    if(!Array.isArray(g.enfermedades)) g.enfermedades=[]; g.enfermedades=g.enfermedades.filter(x=>x&&typeof x==='object');
+  });
+  if(cambios) saveToStorage();
 }
 function renderGenomica(){
   const tbody=document.getElementById('genomica-tbody'); if(!tbody) return;
+  try{ rfNormGenomica(); }catch(e){ console.warn('Genómica:',e); }
   const lista=DB.genomica||[];
   if(!lista.length){tbody.innerHTML=emptyRow(7);return;}
   const resumen=g=>{const v=g.valores||[]; return (v.slice(0,4).map(x=>`<span class="badge badge-gray" style="margin:1px">${esc(x.c)} ${esc(x.v)}</span>`).join('')+(v.length>4?` <span style="font-size:12px;color:var(--text3)">+${v.length-4} más</span>`:''))||'--';};
@@ -9939,7 +9955,7 @@ function renderGenomica(){
   <td>${esc(g.registro||'--')}${g.nombre?`<div style="font-size:12px;color:var(--text3)">${esc(g.nombre)}</div>`:''}${(g.catAsoc||g.color||g.grupo)?`<div style="font-size:12px;color:var(--text3)">${esc([g.catAsoc,g.color,g.grupo?'Grupo '+g.grupo:''].filter(Boolean).join(' · '))}</div>`:''}</td>
   <td>${resumen(g)}</td><td>${enfs(g)}</td>
   <td style="font-size:12px;color:var(--text3)">${g.fuente==='pdf'?'📄 PDF':g.fuente==='excel'?'📊 Excel':'✍️ Manual'}${g.lab?'<br>'+esc(g.lab):''}</td>
-  <td style="white-space:nowrap"><button class="btn-secondary" style="padding:2px 8px;font-size:12px" onclick="genExportarPDF(${rfN(g.id)})" title="PDF de este animal">📑</button> <button class="btn-secondary" style="padding:2px 8px;font-size:12px" onclick="genAbrir(${rfN(g.id)})">✏️</button> <button class="btn-danger" style="padding:2px 8px;font-size:12px" onclick="eliminarGenomica(${rfN(g.id)})">🗑</button></td>
+  <td style="white-space:nowrap"><button class="btn-secondary" style="padding:2px 8px;font-size:12px" onclick="genExportarPDF(${rfJs(g.id)})" title="PDF de este animal">📑</button> <button class="btn-secondary" style="padding:2px 8px;font-size:12px" onclick="genAbrir(${rfJs(g.id)})">✏️</button> <button class="btn-danger" style="padding:2px 8px;font-size:12px" onclick="eliminarGenomica(${rfJs(g.id)})">🗑</button></td>
   </tr>`).join('');
 }
 // ── Genómica: exportar a Excel y PDF ──
@@ -10030,7 +10046,7 @@ function genDimensionesImg(dataUrl){
 async function genExportarPDF(id){
   if(typeof window.jspdf==='undefined'){toast('No se pudo cargar el generador de PDF','err');return;}
   let lista=[...(DB.genomica||[])].sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||'')));
-  if(id) lista=lista.filter(g=>g.id===id);
+  if(id) lista=lista.filter(g=>String(g.id)===String(id));
   if(!lista.length){toast('No hay datos genómicos para exportar','err');return;}
   toast('Generando PDF…','info');
   const {jsPDF}=window.jspdf, doc=new jsPDF(); let sinFoto=0;
