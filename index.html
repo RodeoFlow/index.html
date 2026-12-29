@@ -2154,7 +2154,7 @@ if (window.top !== window.self) { document.documentElement.style.display = 'none
   <input type="file" id="gen-pdf-input" accept="application/pdf,.pdf" style="display:none" onchange="genLeerPDF(this)">
   </div>
   </div>
-  <div class="tbl-wrap"><table><thead><tr><th>Fecha</th><th>RP</th><th>Registro</th><th>DEP / EPD e índices</th><th>Enfermedades genéticas</th><th>Origen</th><th>Acciones</th></tr></thead>
+  <div class="tbl-wrap"><table><thead><tr><th>Acciones</th><th>Fecha</th><th>RP</th><th>Registro</th><th>DEP / EPD e índices</th><th>Enfermedades genéticas</th><th>Origen</th></tr></thead>
   <tbody id="genomica-tbody"></tbody></table></div>
   </div>
     </div>
@@ -9950,12 +9950,12 @@ function renderGenomica(){
   const resumen=g=>{const v=g.valores||[]; return (v.slice(0,4).map(x=>`<span class="badge badge-gray" style="margin:1px">${esc(x.c)} ${esc(x.v)}</span>`).join('')+(v.length>4?` <span style="font-size:12px;color:var(--text3)">+${v.length-4} más</span>`:''))||'--';};
   const enfs=g=>(g.enfermedades||[]).map(x=>`<span class="badge ${genBadgeEstado(x.e)}" style="margin:1px">${esc(x.c)}: ${esc(x.e)}</span>`).join('')||'--';
   tbody.innerHTML=[...lista].sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||''))).map(g=>`<tr>
+  <td style="white-space:nowrap"><button class="btn-secondary" style="padding:2px 8px;font-size:12px" onclick="genExportarPDF(${rfJs(g.id)})" title="PDF de este animal">📑</button> <button class="btn-secondary" style="padding:2px 8px;font-size:12px" onclick="genAbrir(${rfJs(g.id)})">✏️</button> <button class="btn-danger" style="padding:2px 8px;font-size:12px" onclick="eliminarGenomica(${rfJs(g.id)})">🗑</button></td>
   <td class="td-mono">${esc(g.fecha||'--')}</td>
   <td class="td-mono"><a href="#" onclick="abrirFichaAnimal(${rfJs(g.rp)});return false">${esc(g.rp)}</a></td>
   <td>${esc(g.registro||'--')}${g.nombre?`<div style="font-size:12px;color:var(--text3)">${esc(g.nombre)}</div>`:''}${(g.catAsoc||g.color||g.grupo)?`<div style="font-size:12px;color:var(--text3)">${esc([g.catAsoc,g.color,g.grupo?'Grupo '+g.grupo:''].filter(Boolean).join(' · '))}</div>`:''}</td>
   <td>${resumen(g)}</td><td>${enfs(g)}</td>
   <td style="font-size:12px;color:var(--text3)">${g.fuente==='pdf'?'📄 PDF':g.fuente==='excel'?'📊 Excel':'✍️ Manual'}${g.lab?'<br>'+esc(g.lab):''}</td>
-  <td style="white-space:nowrap"><button class="btn-secondary" style="padding:2px 8px;font-size:12px" onclick="genExportarPDF(${rfJs(g.id)})" title="PDF de este animal">📑</button> <button class="btn-secondary" style="padding:2px 8px;font-size:12px" onclick="genAbrir(${rfJs(g.id)})">✏️</button> <button class="btn-danger" style="padding:2px 8px;font-size:12px" onclick="eliminarGenomica(${rfJs(g.id)})">🗑</button></td>
   </tr>`).join('');
 }
 // ── Genómica: exportar a Excel y PDF ──
